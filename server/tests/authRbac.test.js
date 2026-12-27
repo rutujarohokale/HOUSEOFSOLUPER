@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { createApp } from '../app.js';
+import { withConnectionTimeouts } from '../config/env.js';
 import { hashPassword } from '../lib/password.js';
 import { getSessionCookieOptions } from '../lib/session.js';
 import { validatePasswordStrength, validateUsername } from '../lib/validation.js';
@@ -893,4 +894,23 @@ test('username and passphrase validation accepts @ handles and 16+ char 2-class 
   assert.equal(validatePasswordStrength('alllowercasepassphrase', 'soluper@2026').valid, false);
   assert.equal(validatePasswordStrength('soluper@2026_extra1!', 'soluper@2026').valid, false);
   assert.equal(validatePasswordStrength('admin_houseofsolupers', 'soluper@2026').valid, true);
+});
+
+test('withConnectionTimeouts appends default timeouts without overriding explicit params', () => {
+  const withDefaults = new URL(
+    withConnectionTimeouts(
+      'postgresql://user:pass@ep-demo-pooler.aws.neon.tech/db?sslmode=require&channel_binding=require',
+    ),
+  );
+  assert.equal(withDefaults.searchParams.get('sslmode'), 'require');
+  assert.equal(withDefaults.searchParams.get('channel_binding'), 'require');
+  assert.equal(withDefaults.searchParams.get('connect_timeout'), '30');
+  assert.equal(withDefaults.searchParams.get('pool_timeout'), '30');
+
+  const preserved = new URL(
+    withConnectionTimeouts('postgresql://user:pass@localhost:5432/db?connect_timeout=10&pool_timeout=15'),
+  );
+  assert.equal(preserved.searchParams.get('connect_timeout'), '10');
+  assert.equal(preserved.searchParams.get('pool_timeout'), '15');
+  assert.equal(withConnectionTimeouts(''), '');
 });

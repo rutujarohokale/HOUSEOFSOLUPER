@@ -33,6 +33,27 @@ const rawCorsOrigins = (process.env.CORS_ALLOWED_ORIGIN || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+/**
+ * Append Prisma connection/pool timeouts when missing so cloud Postgres cold starts
+ * (such as Neon scale-to-zero wake-ups) do not fail at Prisma's 5s default.
+ */
+export function withConnectionTimeouts(rawUrl, { connectTimeoutSec = 30, poolTimeoutSec = 30 } = {}) {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (!parsed.searchParams.has('connect_timeout')) {
+      parsed.searchParams.set('connect_timeout', String(connectTimeoutSec));
+    }
+    if (!parsed.searchParams.has('pool_timeout')) {
+      parsed.searchParams.set('pool_timeout', String(poolTimeoutSec));
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 export const env = {
   nodeEnv,
   isProduction,

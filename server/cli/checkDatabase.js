@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import process from 'node:process';
 import { PrismaClient } from '@prisma/client';
+import { withConnectionTimeouts } from '../config/env.js';
 
 const databaseUrl = (process.env.DATABASE_URL || '').trim();
 const directUrl = (process.env.DIRECT_URL || '').trim();
@@ -15,9 +16,10 @@ function isMissingOrPlaceholder(value) {
 }
 
 async function checkConnection(label, url) {
+  const effectiveUrl = withConnectionTimeouts(url);
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const prisma = new PrismaClient({
-      datasources: { db: { url } },
+      datasources: { db: { url: effectiveUrl } },
     });
     try {
       await prisma.$queryRaw`SELECT 1`;
