@@ -1,84 +1,199 @@
 export const GALLERY_DATA = {
   achievements: [
     {
-      id: "sih-2024",
-      title: "Smart India Hackathon 2024 Winners",
-      desc: "Secured 1st Place in Smart Automation category for our real-time smart agriculture optimizer.",
-      date: "Dec 2024",
-      location: "New Delhi, India",
-      badge: "🏆 1st Place",
+      id: "sih-2025-internal",
+      title: "SIH 2025 Internal Hackathon Winners",
+      desc: "Secured 4th Position in the Smart India Hackathon 2025 Internal Hackathon.",
+      date: "2025",
+      location: "Internal Hackathon",
+      badge: "Winner • 4th Position",
+      badgeType: "winner",
       cover: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800&auto=format&fit=crop",
       photos: [
-        "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=800&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800&auto=format&fit=crop"
       ],
-      sizeClass: "md:col-span-2 md:row-span-2",
+      sizeClass: "md:col-span-1 lg:col-span-2",
       icon: "trophy"
     },
     {
-      id: "best-startup-2025",
-      title: "Best Student Startup Award",
-      desc: "Honored with the 'Best Student Startup' award by the Ministry of Technology for community engineering.",
-      date: "Mar 2025",
-      location: "Bangalore, India",
-      badge: "🥇 National Award",
-      cover: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=800&auto=format&fit=crop",
+      id: "sci-tech-innovation-2025",
+      title: "Sci-Tech Innovation Hackathon 2025",
+      desc: "Finalist at the Sci-Tech Innovation Hackathon 2025.",
+      date: "2025",
+      location: "",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop",
       photos: [
-        "https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop"
       ],
-      sizeClass: "md:col-span-1 md:row-span-1",
-      icon: "medal"
-    },
-    {
-      id: "ai-summit-2025",
-      title: "Global AI Summit Finalists",
-      desc: "Selected among the top 10 student teams globally to pitch agentic AI solutions at the Global AI Summit.",
-      date: "May 2025",
-      location: "Virtual / Singapore",
-      badge: "🚀 Finalist",
-      cover: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop",
-      photos: [
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=800&auto=format&fit=crop"
-      ],
-      sizeClass: "md:col-span-1 md:row-span-2",
+      sizeClass: "md:col-span-1 lg:col-span-2",
       icon: "award"
     },
     {
-      id: "gala-2025",
-      title: "Decade Gala & Celebration",
-      desc: "An evening honoring our seniors, alumni, and major milestones with awards and team tributes.",
-      date: "June 2025",
-      location: "Grand Palace Lounge",
-      badge: "🎉 Celebration",
-      cover: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
-      photos: [
-        "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1505232458627-a72726f5b710?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?q=80&w=800&auto=format&fit=crop"
-      ],
-      sizeClass: "md:col-span-2 md:row-span-1",
-      icon: "cheers"
-    },
-    {
-      id: "hack-victory-2025",
-      title: "Inter-College Hackathon Winners",
-      desc: "Won first prize for DevForge CLI, an automated microservices project setup tool.",
-      date: "Oct 2025",
-      location: "COEP Pune",
-      badge: "🏆 1st Place",
+      id: "techathon-3-winner",
+      title: "Techathon 3.0 Winner",
+      desc: "Domain-level First Prize in the EduTech Domain.",
+      date: "",
+      location: "EduTech Domain",
+      badge: "Winner • 1st Prize",
+      badgeType: "winner",
       cover: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=800&auto=format&fit=crop",
       photos: [
-        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=800&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop"
+        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=800&auto=format&fit=crop"
       ],
-      sizeClass: "md:col-span-1 md:row-span-1",
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "medal"
+    },
+    {
+      id: "innovate-4-impact-2026",
+      title: "Innovate 4 Impact 2026",
+      desc: "Finalist at Innovate 4 Impact 2026.",
+      date: "2026",
+      location: "",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "vit-code-apex-2026",
+      title: "VIT Code Apex 2026",
+      desc: "Finalist at VIT Code Apex 2026.",
+      date: "2026",
+      location: "",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "intelify-international-2026",
+      title: "Intelify International Hackathon 2026",
+      desc: "Finalist at the Intelify International Hackathon 2026.",
+      date: "2026",
+      location: "",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
       icon: "trophy"
+    },
+    {
+      id: "technovision-2k26",
+      title: "TECHNOVISION 2K26",
+      desc: "Winner — awarded the Special Prize at TECHNOVISION 2K26.",
+      date: "2026",
+      location: "",
+      badge: "Winner • Special Prize",
+      badgeType: "winner",
+      cover: "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "trophy"
+    },
+    {
+      id: "lithos-2026",
+      title: "Lithos 2026",
+      desc: "Finalist at Lithos 2026, Chennai Institute of Technology.",
+      date: "2026",
+      location: "Chennai Institute of Technology",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "next-niche-3-2026",
+      title: "Next-Niche 3.0 2026",
+      desc: "Finalist at Next-Niche 3.0 2026, AIT Pune.",
+      date: "2026",
+      location: "AIT Pune",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "bit-by-bit-2026",
+      title: "BIT-BY-BIT 2026",
+      desc: "Finalist at BIT-BY-BIT 2026, IIIT Bhagalpur.",
+      date: "2026",
+      location: "IIIT Bhagalpur",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1531498860502-7c67cf02f6ac?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1531498860502-7c67cf02f6ac?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "bridge-it-2026",
+      title: "BRIDGE-IT 2026",
+      desc: "Finalist at BRIDGE-IT 2026, IIT Bombay.",
+      date: "2026",
+      location: "IIT Bombay",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "ideathon-2026-pict",
+      title: "Ideathon 2026",
+      desc: "Finalist at Ideathon 2026, PICT Pune.",
+      date: "2026",
+      location: "PICT Pune",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-1 lg:col-span-2",
+      icon: "award"
+    },
+    {
+      id: "wic-2026",
+      title: "WIC (Walchand Imagine Cup) 2026",
+      desc: "Finalist at the Walchand Imagine Cup (WIC) 2026.",
+      date: "2026",
+      location: "",
+      badge: "Finalist",
+      badgeType: "finalist",
+      cover: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=800&auto=format&fit=crop",
+      photos: [
+        "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=800&auto=format&fit=crop"
+      ],
+      sizeClass: "md:col-span-2 lg:col-span-4",
+      icon: "award"
     }
   ],
   surveys: [

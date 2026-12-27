@@ -117,9 +117,21 @@ export const Lightbox = ({ album, isOpen, onClose }) => {
                 {album.badge}
               </span>
               <h3 className="text-xl font-bold text-white">{album.title}</h3>
-              <p className="text-xs text-slate-300 mt-1.5 flex items-center gap-2">
-                <Calendar className="w-3.5 h-3.5 text-amber-500" /> {album.date} &bull; <MapPin className="w-3.5 h-3.5 text-amber-500" /> {album.location}
-              </p>
+              {(album.date || album.location) && (
+                <p className="text-xs text-slate-300 mt-1.5 flex items-center gap-2">
+                  {album.date && (
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-amber-500" /> {album.date}
+                    </span>
+                  )}
+                  {album.date && album.location && <span>&bull;</span>}
+                  {album.location && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-amber-500" /> {album.location}
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
           )}
         </div>

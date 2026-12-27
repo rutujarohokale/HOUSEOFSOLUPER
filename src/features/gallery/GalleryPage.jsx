@@ -92,15 +92,27 @@ export const GalleryPage = ({ theme }) => {
 
                 {/* Top badge */}
                 <div className="absolute top-4 left-4 z-20">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-black/60 text-amber-400 border border-amber-500/25`}>
-                    {item.badge}
-                  </span>
+                  {item.badgeType === 'winner' ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-black uppercase tracking-wider bg-[#910000]/95 text-white border border-[#ebc0c0]/50 shadow-md backdrop-blur-sm">
+                      <Trophy className="w-3 h-3 text-white flex-shrink-0" />
+                      {item.badge}
+                    </span>
+                  ) : item.badgeType === 'finalist' ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-black uppercase tracking-wider bg-black/80 text-white border border-[#886237]/90 shadow-md backdrop-blur-sm">
+                      <Award className="w-3 h-3 text-[#d9b382] flex-shrink-0" />
+                      {item.badge}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-black/60 text-amber-400 border border-amber-500/25">
+                      {item.badge}
+                    </span>
+                  )}
                 </div>
 
                 {/* Photo count indicator */}
                 <div className="absolute top-4 right-4 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-black/60 text-slate-300 border border-white/10">
                   <Images className="w-3 h-3 text-amber-500" />
-                  {item.photos.length} Photos{item.videos?.length ? ` • ${item.videos.length} Videos` : ''}
+                  {item.photos.length} {item.photos.length === 1 ? 'Photo' : 'Photos'}{item.videos?.length ? ` • ${item.videos.length} ${item.videos.length === 1 ? 'Video' : 'Videos'}` : ''}
                 </div>
 
                 {/* Content overlay */}
@@ -114,14 +126,20 @@ export const GalleryPage = ({ theme }) => {
                     {item.desc}
                   </p>
 
-                  <div className="flex items-center gap-3 text-[10.5px] font-bold text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-amber-500/80" /> {item.date}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-amber-500/80" /> {item.location}
-                    </span>
-                  </div>
+                  {(item.date || item.location) && (
+                    <div className="flex items-center gap-3 text-[10.5px] font-bold text-slate-400">
+                      {item.date && (
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-amber-500/80" /> {item.date}
+                        </span>
+                      )}
+                      {item.location && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5 text-amber-500/80" /> {item.location}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -168,12 +186,16 @@ export const GalleryPage = ({ theme }) => {
 
                 <div className={`flex flex-col sm:flex-row sm:items-center gap-4 mb-8 text-xs font-semibold ${theme === 'bot' ? 'text-green-700' : (theme === 'light' ? 'text-slate-500' : 'text-slate-400')
                   }`}>
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-amber-500" /> {featuredAlbum.date}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-amber-500" /> {featuredAlbum.location}
-                  </div>
+                  {featuredAlbum.date && (
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-amber-500" /> {featuredAlbum.date}
+                    </div>
+                  )}
+                  {featuredAlbum.location && (
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-amber-500" /> {featuredAlbum.location}
+                    </div>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <Images className="w-4 h-4 text-amber-500" /> {featuredAlbum.photos.length} Photos
                   </div>

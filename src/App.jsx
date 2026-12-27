@@ -150,6 +150,10 @@ function AppShell({ skipLoadingScreen = false }) {
 
   const handleBack = () => {
     if (pageHistory.length === 0) {
+      if (typeof window !== 'undefined' && window.history.state?.idx > 0) {
+        navigate(-1);
+        return;
+      }
       if (location.pathname !== '/') {
         transitionToPath('/');
       }
@@ -166,12 +170,13 @@ function AppShell({ skipLoadingScreen = false }) {
 
   const isProfileRoute = location.pathname.startsWith('/team/');
   const isWorkspaceRoute = WORKSPACE_PATHS.has(location.pathname);
+  const isCollabsRoute = location.pathname === '/collabs';
   const showBackButton =
     !isProfileRoute &&
     !isWorkspaceRoute &&
     !PORTAL_PATHS.has(location.pathname) &&
     location.pathname !== '/about' &&
-    pageHistory.length > 0;
+    (pageHistory.length > 0 || isCollabsRoute);
 
   return (
     <div className={`min-h-screen transition-colors duration-500 overflow-x-hidden ${theme === 'bot' ? 'bg-black selection:bg-green-500/30' : (theme === 'light' ? 'bg-slate-50 selection:bg-amber-500/30' : 'bg-slate-950 selection:bg-amber-500/30')}`}>
