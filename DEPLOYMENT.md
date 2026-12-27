@@ -17,7 +17,8 @@ Copy `.env.example` to `.env` locally (never commit `.env`) or inject these vari
 
 | Variable | Required in Prod | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection URI (`postgresql://USER:PASS@HOST:5432/DB?sslmode=require`) |
+| `DATABASE_URL` | Yes | PostgreSQL runtime connection URI (`-pooler` URL on Neon with `?sslmode=require`) |
+| `DIRECT_URL` | Yes | Unpooled PostgreSQL connection URI for `prisma migrate deploy` (`directUrl` in `prisma/schema.prisma`) |
 | `SESSION_SECRET` | Yes | >= 32-character CSPRNG secret for signing `HttpOnly` session cookies (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`) |
 | `NODE_ENV` | Yes | Must be `production` |
 | `PORT` | Yes | Listening port (default `3001`) |

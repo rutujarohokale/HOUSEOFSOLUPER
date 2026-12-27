@@ -39,6 +39,7 @@ export const env = {
   cookieSecure: resolveCookieSecure(),
   port: Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 3001,
   databaseUrl: process.env.DATABASE_URL || '',
+  directUrl: process.env.DIRECT_URL || '',
   sessionCookieName: (process.env.SESSION_COOKIE_NAME || 'soluper_sid').trim() || 'soluper_sid',
   sessionSecret: resolveSessionSecret(),
   sessionTtlHours: Number.isFinite(rawTtlHours) && rawTtlHours > 0 ? rawTtlHours : 168,

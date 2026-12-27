@@ -43,7 +43,8 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for the full production deployment runbook,
 Required environment variables in production:
 - `NODE_ENV=production` (enables `Secure` flag on session cookies and serves built `dist/`)
 - `PORT=3001` (or platform-assigned port)
-- `DATABASE_URL` (PostgreSQL connection string)
+- `DATABASE_URL` (PostgreSQL connection string; use Neon's `-pooler` endpoint for app traffic)
+- `DIRECT_URL` (direct unpooled PostgreSQL connection string for Prisma Migrate `directUrl`)
 - `SESSION_SECRET` (minimum 32-character CSPRNG secret for signing `HttpOnly` cookies)
 - `SESSION_COOKIE_NAME=soluper_sid`
 - `SESSION_TTL_HOURS=168`

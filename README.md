@@ -31,8 +31,8 @@ Official web platform for **Solution Developers (House of Solupers)**, built wit
 
 ## Run locally on Windows
 
-1. Start PostgreSQL on port `5432`, then create a login role (e.g. `soluper`) and a `houseofsoluper` database.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `SESSION_SECRET` (32+ random chars), and `COOKIE_SECURE=false` for local HTTP development. Never commit `.env`.
+1. Provision a PostgreSQL database (such as **Neon Lakebase Postgres**) or start local PostgreSQL on port `5432`.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL` (pooled `-pooler` connection on Neon), `DIRECT_URL` (unpooled direct connection for Prisma migrations), `SESSION_SECRET` (32+ random chars), and `COOKIE_SECURE=false` for local HTTP development. Never commit `.env`.
 3. Run:
 
    ```powershell
