@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 *.local
+.dev.vars
+.dev.vars.*
+.wrangler/
 
 # Local database files & backups (keep prisma/migrations committed)
 *.db
