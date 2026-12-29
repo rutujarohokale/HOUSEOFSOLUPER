@@ -31,9 +31,10 @@ The community brings together builders across branches (software, hardware, desi
 ## 2. Vision & Mission
 
 ### Vision
-> "To build a collaborative student innovation ecosystem where ideas become solutions, students become leaders, and technology creates meaningful real-world impact."
+> "To build a strong, collaborative student innovation ecosystem and inclusive tech community where ideas become solutions, students become leaders, and technology creates meaningful real-world impact."
 
 ### Mission
+- Foster active community building through peer mentorship, open knowledge sharing, and a supportive builder culture across disciplines.
 - Promote practical, project-based engineering beyond classroom syllabi.
 - Encourage participation in national and inter-collegiate hackathons and innovation challenges.
 - Develop teamwork, technical communication, leadership, and real-world problem-solving skills.
@@ -50,8 +51,8 @@ Derived from the active team directory ([`prisma/solupersSeedData.js`](./prisma/
 - **Frontend & UI/UX Design** (Tailwind CSS, GSAP, Vue.js, WebGL, Figma)
 - **Backend & Distributed Systems** (Go, PostgreSQL, Redis, Kafka, REST APIs)
 - **Mobile Development** (Flutter, React Native, Swift, Firebase)
-- **AI, ML & Data Science** (Python, TensorFlow, PyTorch, LLM workflows)
-- **DevOps, Cloud & Security** (Docker, Cloudflare Workers, Kubernetes, AWS, Terraform, CI/CD, OAuth, Auditing)
+- **AI, ML, Data Science & Data Analytics** (Python, TensorFlow, PyTorch, LLM workflows, data pipelines & analytics)
+- **Blockchain, Cloud, DevOps & Cyber Security** (Blockchain, Docker, Cloudflare Workers, Kubernetes, AWS, Terraform, CI/CD, OAuth, Pen Testing & Auditing)
 - **IoT & Hardware Integration** (Embedded sensors & edge processing)
 - **Business, Strategy & Research** (Operations, Governance, Documentation, Technical Research)
 
@@ -116,26 +117,26 @@ The seeded directory in [`prisma/solupersSeedData.js`](./prisma/solupersSeedData
 | :--- | :--- | :--- | :--- | :--- |
 | **Hariom Sandve** | Founder & Chief Executive Lead | Business & Strategy | [hariomsandve](https://github.com/hariomsandve) | [LinkedIn](https://www.linkedin.com/in/hariomsandve) |
 | **Prem Gosawi** | Chief Technical Architect | Backend | [Prem-gosavi45](https://github.com/Prem-gosavi45) | [LinkedIn](https://www.linkedin.com/in/prem-gosavi-12b40b365/) |
-| **Sammed Chaugule** | President | Mobile | [Sammed3012](https://github.com/Sammed3012) | [LinkedIn](https://www.linkedin.com/in/chougulesammed) |
-| **Pritee Badave** | Operational Lead | DevOps | [Prita1412](https://github.com/Prita1412) | [LinkedIn](https://www.linkedin.com/in/pritee-badave-665064400) |
+| **Sammed Chaugule** | President | Data Science | [Sammed3012](https://github.com/Sammed3012) | [LinkedIn](https://www.linkedin.com/in/chougulesammed) |
+| **Pritee Badave** | Operational Lead | Data Analytics | [Prita1412](https://github.com/Prita1412) | [LinkedIn](https://www.linkedin.com/in/pritee-badave-665064400) |
 | **Parth Chaudhari** | Technical Lead | Full Stack | [parth-dev55](https://github.com/parth-dev55) | [LinkedIn](https://www.linkedin.com/in/parthkishorchaudhari) |
-| **Avinash Ailwad** | Documentation Lead | Security | [avinashailwad3893-dev](https://github.com/avinashailwad3893-dev) | [LinkedIn](https://www.linkedin.com/in/avi3719/) |
+| **Avinash Ailwad** | Documentation Lead | Blockchain & Cyber Security | [avinashailwad3893-dev](https://github.com/avinashailwad3893-dev) | [LinkedIn](https://www.linkedin.com/in/avi3719/) |
 | **Riddhi Chaudhari** | Event Lead | Frontend | [Riddhichaudhari08](https://github.com/Riddhichaudhari08) | [LinkedIn](https://www.linkedin.com/in/riddhi-chaudhari-0726533bb/) |
-| **Dipali Gundgal** | Legal Lead | Security | [dipaligundgal](https://github.com/dipaligundgal) | [LinkedIn](https://www.linkedin.com/in/dipali-gundgal-820a71330) |
-| **Omkar Bhagepalle** | Accountability Lead | Backend | [omkarbhagepalle45-boop](https://github.com/omkarbhagepalle45-boop) | [LinkedIn](https://www.linkedin.com/in/omkar-bhagepalle-0613021b2/) |
+| **Dipali Gundgal** | Legal Lead | AI/ML | [dipaligundgal](https://github.com/dipaligundgal) | [LinkedIn](https://www.linkedin.com/in/dipali-gundgal-820a71330) |
+| **Omkar Bhagepalle** | Accountability Lead | Full Stack | [omkarbhagepalle45-boop](https://github.com/omkarbhagepalle45-boop) | [LinkedIn](https://www.linkedin.com/in/omkar-bhagepalle-0613021b2/) |
 | **Rohan Vyavhare** | Media Lead | Design | [rohanvyavhare](https://github.com/rohanvyavhare) | [LinkedIn](https://www.linkedin.com/in/rohan-vyavhare-555295397) |
-| **Kaveri Jadhav** | Project & Research Lead | AI & Data | [kaverijadhav231-collab](https://github.com/kaverijadhav231-collab) | [LinkedIn](https://www.linkedin.com/in/kaveri-jadhav-128aab400) |
+| **Kaveri Jadhav** | Project & Research Lead | AI/ML | [kaverijadhav231-collab](https://github.com/kaverijadhav231-collab) | [LinkedIn](https://www.linkedin.com/in/kaveri-jadhav-128aab400) |
 
 ### Jr. Solupers (Active)
 
 | Name | Role | Domain | GitHub | LinkedIn |
 | :--- | :--- | :--- | :--- | :--- |
-| **Madhura Uplanchi** | Jr. Soluper | Frontend | [Practice-2](https://github.com/madhurauplanchi03-beep/Practice-2.git) | [LinkedIn](https://www.linkedin.com/in/madhura-uplanchi-50116a424) |
+| **Madhura Uplanchi** | Jr. Soluper | AI/ML | [Practice-2](https://github.com/madhurauplanchi03-beep/Practice-2.git) | [LinkedIn](https://www.linkedin.com/in/madhura-uplanchi-50116a424) |
 | **Rutuja Rohokale** | Jr. Soluper | Full Stack | [rutujarohokale082-byte](https://github.com/rutujarohokale082-byte) | [LinkedIn](https://www.linkedin.com/in/rutuja-rohokale-9399bb3a9) |
-| **Soham Khose** | Jr. Soluper | Backend | [squidcheesecake-a11y](https://github.com/squidcheesecake-a11y) | [LinkedIn](https://www.linkedin.com/in/soham-khose-829235317/) |
+| **Soham Khose** | Jr. Soluper | AI/ML | [squidcheesecake-a11y](https://github.com/squidcheesecake-a11y) | [LinkedIn](https://www.linkedin.com/in/soham-khose-829235317/) |
 | **Vedant Gaikwad** | Jr. Soluper | AI & Data | [1vedu1go](https://github.com/1vedu1go) | [LinkedIn](https://www.linkedin.com/in/vedant-gaikwad-999a22381) |
 | **Vaishnavi Gavali** | Jr. Soluper | Design | [gavalivaishnavi12-code](https://github.com/gavalivaishnavi12-code) | [LinkedIn](https://www.linkedin.com/in/vaishnavi-gavali-a418a4385) |
-| **Manish Mahajan** | Jr. Soluper | Full Stack | [mahajanmanish2007-bot](https://github.com/mahajanmanish2007-bot) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |
+| **Manish Mahajan** | Jr. Soluper | AI/ML | [mahajanmanish2007-bot](https://github.com/mahajanmanish2007-bot) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |
 
 ### Past Solupers Directory
 Includes **Sneha Jadhav** (*Ex-President*), **Tasnim Chaugule** (*Operational Lead*), **Vaibhav Gangurde** (*Project & Research Lead*), **Ragini Waghmare** (*Ex-President*), **Laxmi Doke** (*Full Stack Developer*), **Durva Shinde** (*DevOps Specialist*), and **Alex River** (*Former UI Designer*).
@@ -169,7 +170,6 @@ Configured in [`src/features/projects/data/projectsData.jsx`](./src/features/pro
 | :--- | :--- | :--- | :--- | :--- |
 | **Edu-Advisory** | AI-driven educational counseling platform helping students choose career paths. | `React`, `Python`, `LLMs` | Google Drive-hosted cover | Links pending |
 | **Digi-Traffic** | Smart city traffic management system using IoT sensors and real-time computer vision. | `Python`, `IoT`, `TensorFlow` | Google Drive-hosted cover | Links pending |
-| **DevForge CLI** | Developer tool that scaffolds production-ready microservices in seconds. | `Go`, `Rust`, `Docker` | Icon header | Links pending |
 
 ---
 
@@ -204,7 +204,7 @@ public/
 | **Profiled Past Members** | **7** | Alumni / Ex-Leads directory (`prisma/solupersSeedData.js`) |
 | **Recorded Achievements** | **13** | Listed under `GALLERY_DATA.achievements` |
 | **Surveys & Field Albums** | **7** | Listed under `GALLERY_DATA.surveys` |
-| **Showcased Projects** | **3** | Listed in `PROJECTS` (`projectsData.jsx`) |
+| **Showcased Projects** | **2** | Listed in `README.md` (`Edu-Advisory`, `Digi-Traffic`) |
 | **Ecosystem Networks** | **4** | Listed in `COLLABORATIONS` (`collaborationsData.js`) |
 
 > **Note:** Promotional figures shown inside `Cube3DGallery.jsx` / `StatsModal.jsx` (e.g., `75+ Solupers`, `50+ Active Projects`, `12 National`, or the historical `18 active members` figure) should be reconciled with live club records before citing as verified current metrics.
@@ -388,7 +388,7 @@ Defined in [`.env.example`](./.env.example) (exclude real secrets from source co
 ## 17. Deployment (Cloudflare Workers + Render + Neon)
 
 - **Render Web Service (`Dockerfile`):** Set `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET` (32+ random chars), and keep `CORS_ALLOWED_ORIGIN` empty when proxied through Cloudflare on the same origin.
-- **Cloudflare Worker (`wrangler.jsonc`):** Set `"name"` (`houseofsolupers`), configure secret `RENDER_ORIGIN=https://<your-render-service>.onrender.com`, build with `npm run build`, and deploy (`npx wrangler deploy` or Git integration).
+- **Cloudflare Worker (`wrangler.jsonc`):** Set `"name"` (`houseofsoluper`), configure secret `RENDER_ORIGIN=https://<your-render-service>.onrender.com`, build with `npm run build`, and deploy (`npx wrangler deploy` or Git integration).
 - **Database Migrations:** Run `npx prisma generate && npx prisma migrate deploy` (and `npm run db:seed` when seeding initial profiles).
 
 See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for full reverse-proxy TLS, Neon PostgreSQL, backup (`pg_dump`), and rollback instructions, and **[ARCHITECTURE.md](./ARCHITECTURE.md)** for authentication & RBAC details.
