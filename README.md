@@ -139,11 +139,11 @@ The seeded directory in [`prisma/solupersSeedData.js`](./prisma/solupersSeedData
 | **Manish Mahajan** | Jr. Soluper | AI/ML | [manish-war-mahajan](https://github.com/manish-war-mahajan) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |
 
 ### Past Solupers Directory
-Includes **Sneha Jadhav** (*Ex-President*), **Tasnim Chaugule** (*Operational Lead*), **Vaibhav Gangurde** (*Project & Research Lead*), **Ragini Waghmare** (*Ex-President*), **Laxmi Doke** (*Full Stack Developer*), **Durva Shinde** (*DevOps Specialist*), and **Alex River** (*Former UI Designer*).
+Includes **Sneha Jadhav** (*Ex-President*), **Tasnim Chaugule** (*Operational Lead*), **Vaibhav Gangurde** (*Project & Research Lead*), **Ragini Waghmare** (*Ex-President*), **Laxmi Doke** (*Full Stack Developer*), **Durva Shinde** (*DevOps Specialist*), and **Nikhil Mode** (*Former UI Designer*).
 
 > **Verification Notes (Leadership Consistency):**
 > - `prisma/solupersSeedData.js` lists **Sammed Chaugule** as Active `President` and **Sneha Jadhav** as `Past` (`Ex-President`), whereas `FOUNDERS_NOTES` (`homeData.js`), `LEADERSHIP_TIMELINE` (`leadershipTimelineData.js`), and `CLUB_MENTORS` (`server/mentorshipData.js`) still list both **Sammed Chaugule & Sneha Jadhav** as active `President` (Era III, July 2026 – Dec 2026). Confirm current status and synchronize those files.
-> - Verify official spelling preferences (`Prem Gosawi` vs `Prem Gosavi`, `Sammed Chaugule` vs `Sammed Chougule`) and whether `Alex River` / placeholder bio locations (`Google, Bangalore`, `Meta, Bangalore`, etc.) should be updated.
+> - Verify official spelling preferences (`Prem Gosawi` vs `Prem Gosavi`, `Sammed Chaugule` vs `Sammed Chougule`) and whether placeholder bio locations (`Google, Bangalore`, `Meta, Bangalore`, etc.) should be updated.
 
 ---
 

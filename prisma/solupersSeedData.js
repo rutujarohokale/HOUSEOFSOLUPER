@@ -553,7 +553,7 @@ export const SOLUPERS_DATA = [
   },
   {
     id: 11,
-    name: "Alex River",
+    name: "Nikhil Mode",
     role: "Former UI Designer",
     category: "Design",
     status: "Past",
