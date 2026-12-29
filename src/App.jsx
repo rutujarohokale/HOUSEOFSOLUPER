@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -14,13 +14,15 @@ import { Footer } from './features/layout/Footer';
 import { WorkspaceShell } from './features/workspace/WorkspaceShell';
 
 import { HomePage } from './features/home/HomePage';
-import { SOLUPERS_DATA } from './features/team/data/solupersData';
 import { DevBot } from './features/devbot/DevBot';
 import MentorshipChatbot from './features/mentorship/MentorshipChatbot';
 
+import { fetchTeamProfileById } from './api/team';
 import { PortalGuard } from './features/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/authState';
+import { TeamProvider } from './context/TeamContext';
+import { useTeam } from './context/teamState';
 
 const TeamPage = lazy(() => import('./features/team/TeamPage').then((m) => ({ default: m.TeamPage })));
 const SoluperProfile = lazy(() => import('./features/team/SoluperProfile').then((m) => ({ default: m.SoluperProfile })));
@@ -71,7 +73,39 @@ const WORKSPACE_PATHS = new Set(['/', '/studio', '/joining-portal', '/community'
 
 const SoluperProfileRoute = ({ theme, onBack }) => {
   const { id } = useParams();
-  const soluper = SOLUPERS_DATA.find((item) => String(item.id) === id);
+  const { profiles } = useTeam();
+  const cached = profiles.find((item) => String(item.id) === id) || null;
+  const [liveState, setLiveState] = useState({ id: null, profile: null, notFound: false });
+
+  useEffect(() => {
+    let active = true;
+    fetchTeamProfileById(id)
+      .then((data) => {
+        if (!active) return;
+        setLiveState({
+          id,
+          profile: data?.profile || null,
+          notFound: !data?.profile,
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err?.status === 404 || err?.status === 400) {
+          setLiveState({ id, profile: null, notFound: true });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const activeLive = liveState.id === id ? liveState : null;
+  if (activeLive?.notFound) {
+    return <Navigate to="/team" replace />;
+  }
+
+  const soluper = activeLive?.profile || cached;
   if (!soluper) {
     return <Navigate to="/team" replace />;
   }
@@ -277,7 +311,9 @@ function AppShell({ skipLoadingScreen = false }) {
 export default function App({ skipLoadingScreen = false }) {
   return (
     <AuthProvider>
-      <AppShell skipLoadingScreen={skipLoadingScreen} />
+      <TeamProvider>
+        <AppShell skipLoadingScreen={skipLoadingScreen} />
+      </TeamProvider>
     </AuthProvider>
   );
 }

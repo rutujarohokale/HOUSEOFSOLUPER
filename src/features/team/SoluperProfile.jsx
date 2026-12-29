@@ -313,9 +313,12 @@ export const SoluperProfile = ({ soluper, theme, onBack }) => {
                         <Cpu className={`w-5 h-5 ${theme === 'light' ? 'text-[#8a6500]' : 'text-[#D4AF37]'}`} /> Skills
                       </h3>
                       <div className="flex flex-wrap gap-2">
-                        {soluper.skills.map((skill, i) => (
+                        {(soluper.skills || []).map((skill, i) => (
                           <span key={i} className={`text-xs px-2.5 py-1 rounded-md font-bold border ${theme === 'bot' ? 'border-green-800 bg-green-900/20 text-green-500 font-mono rounded-none' : (theme === 'light' ? 'bg-slate-100 text-slate-700 border-slate-200' : profDesign.chipClass)}`}>
                             {skill.name}
+                            {typeof skill.level === 'number' && (
+                              <span className="opacity-70 ml-1">· {skill.level}%</span>
+                            )}
                           </span>
                         ))}
                       </div>

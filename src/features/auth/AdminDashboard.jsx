@@ -17,6 +17,7 @@ import {
   updateAdminUser,
 } from '../../api/auth';
 import { useAuth } from '../../context/authState';
+import AdminProfilesPanel from './AdminProfilesPanel';
 
 const ESCALATION_STATUSES = [
   'Queued for Mentor Review',
@@ -469,6 +470,14 @@ export default function AdminDashboard({ theme = 'dark' }) {
                 </div>
               </div>
             </div>
+
+            <AdminProfilesPanel
+              users={users}
+              theme={theme}
+              onSessionExpired={refreshSession}
+              onSuccess={setActionMsg}
+              onError={setError}
+            />
 
             <div className={`p-6 border space-y-4 ${cardClass}`}>
               <div className="flex items-center gap-2">

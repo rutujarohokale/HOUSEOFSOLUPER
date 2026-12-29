@@ -2,16 +2,38 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Quote } from 'lucide-react';
 import { FOUNDERS_NOTES } from './data/homeData';
-import { SOLUPERS_DATA } from '../team/data/solupersData';
+import { useTeam } from '../../context/teamState';
+
+const FOUNDER_NOTE_PROFILE_IDS = {
+  'Hariom Sandve': 9,
+  'Prem Gosawi': 6,
+  'Sammed Chaugule': 7,
+  'Sneha Jadhav': 12,
+  'Riddhi Chaudhari': 5,
+  'Parth Chaudhari': 14,
+  'Avinash Ailwad': 8,
+  'Pritee Badave': 13,
+};
+
+function findMatchingProfile(profiles, note) {
+  const mappedId = FOUNDER_NOTE_PROFILE_IDS[note.name];
+  if (mappedId !== undefined) {
+    const byId = profiles.find((m) => m.id === mappedId);
+    if (byId) return byId;
+  }
+  return profiles.find((m) => m.name === note.name) || null;
+}
 
 export const FoundersCarousel = ({ theme }) => {
   const navigate = useNavigate();
+  const { profiles } = useTeam();
   const activeNotes = useMemo(
     () =>
-      FOUNDERS_NOTES.filter((note) =>
-        SOLUPERS_DATA.some((m) => m.name === note.name && m.status === 'Active'),
-      ),
-    [],
+      FOUNDERS_NOTES.map((note) => ({
+        note,
+        profile: findMatchingProfile(profiles, note),
+      })).filter(({ profile }) => profile && profile.status === 'Active'),
+    [profiles],
   );
   const count = activeNotes.length;
   const stepAngle = count > 0 ? 360 / count : 360;
@@ -196,9 +218,10 @@ export const FoundersCarousel = ({ theme }) => {
                   className="w-full h-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.55)]"
                 />
               </div>
-          {activeNotes.map((note, index) => {
-            const soluper = SOLUPERS_DATA.find((m) => m.name === note.name);
-            const displayRole = soluper ? soluper.role : note.role;
+          {activeNotes.map(({ note, profile: soluper }, index) => {
+            const displayName = soluper?.name || note.name;
+            const displayRole = soluper?.role || note.role;
+            const displayImage = soluper?.image || note.image;
             const angle = stepAngle * index;
             const isFront = index === activeIndex;
 
@@ -228,8 +251,8 @@ export const FoundersCarousel = ({ theme }) => {
               >
                 <div className="flex items-center gap-3 mb-2 text-left">
                   <img
-                    src={note.image}
-                    alt={note.name}
+                    src={displayImage}
+                    alt={displayName}
                     draggable={false}
                     className={`w-9 h-9 rounded-full border-2 object-cover flex-shrink-0 ${
                       theme === 'bot' ? 'border-green-500 rounded-none' : 'border-amber-500'
@@ -245,7 +268,7 @@ export const FoundersCarousel = ({ theme }) => {
                             : 'text-white'
                       }`}
                     >
-                      {note.name}
+                      {displayName}
                     </h4>
                     <span
                       className={`text-[9px] block truncate ${

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Briefcase, GraduationCap, LogOut, MessageSquare, Shield } from 'lucide-react';
 import { fetchMemberDashboard } from '../../api/auth';
 import { useAuth } from '../../context/authState';
+import MemberProfileEditor from './MemberProfileEditor';
 
 export default function MemberDashboard({ theme = 'dark' }) {
   const { user, logout, refreshSession } = useAuth();
@@ -107,6 +108,8 @@ export default function MemberDashboard({ theme = 'dark' }) {
           </div>
         ) : (
           <>
+            <MemberProfileEditor theme={theme} onSessionExpired={refreshSession} />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className={`p-6 border space-y-4 ${cardClass}`}>
                 <div className="flex items-center gap-2">

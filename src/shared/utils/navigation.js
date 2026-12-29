@@ -6,6 +6,20 @@ export function isValidExternalUrl(url) {
 }
 
 /**
+ * Returns true when an achievement/profile image can be rendered cleanly
+ * (http/https URL, seeded `/images/...` path, `/api/team/.../photo`, or `blob:` preview).
+ */
+export function isRenderableImageUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (/^\/images\/[a-zA-Z0-9._-]+$/.test(trimmed)) return true;
+  if (/^\/api\/team\/\d+\/photo(?:\?.*)?$/.test(trimmed)) return true;
+  if (/^blob:/i.test(trimmed)) return true;
+  return isValidExternalUrl(trimmed);
+}
+
+/**
  * Smoothly scrolls to the footer ContactSection if mounted.
  */
 export function scrollToContact() {

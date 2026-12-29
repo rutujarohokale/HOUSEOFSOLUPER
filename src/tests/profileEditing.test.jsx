@@ -1,0 +1,288 @@
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App.jsx';
+import { SOLUPERS_DATA } from '../features/team/data/solupersData';
+import { computeResizedDimensions, prepareProfilePhoto } from '../shared/utils/imageUpload';
+
+function jsonResponse(status, body) {
+  return new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function createProfileFetchRouter(handlers) {
+  return vi.fn(async (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input.url;
+    const method = (init.method || 'GET').toUpperCase();
+    const key = `${method} ${url}`;
+
+    if (handlers[key]) {
+      return handlers[key](url, init);
+    }
+    if (url === '/api/mentorship/domains') {
+      return jsonResponse(200, { domains: [], projects: [], llmEnabled: false });
+    }
+    if (url === '/api/mentorship/session') {
+      return jsonResponse(200, { sessionId: null, domain: 'All', messages: [], updatedAt: null });
+    }
+    if (url === '/api/team') {
+      return jsonResponse(200, { profiles: SOLUPERS_DATA });
+    }
+    throw new Error(`Unhandled fetch in profileEditing test: ${key}`);
+  });
+}
+
+function renderAt(initialPath, fetchImpl) {
+  globalThis.fetch = fetchImpl;
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <App skipLoadingScreen />
+    </MemoryRouter>,
+  );
+}
+
+describe('Self-Service Member Profile Editing & Public Team API', () => {
+  const memberUser = {
+    id: 'usr-member-1',
+    username: 'hariom',
+    displayName: 'Hariom Account',
+    role: 'MEMBER',
+  };
+
+  const adminUser = {
+    id: 'usr-admin-1',
+    username: 'club_admin',
+    displayName: 'Club Admin',
+    role: 'ADMIN',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('computes 800px max dimensions preserving aspect ratio and rejects non-image files', async () => {
+    expect(computeResizedDimensions(1600, 1200, 800)).toEqual({ width: 800, height: 600 });
+    expect(computeResizedDimensions(400, 300, 800)).toEqual({ width: 400, height: 300 });
+
+    const textFile = new File(['not-an-image'], 'evil.svg', { type: 'image/svg+xml' });
+    await expect(prepareProfilePhoto(textFile)).rejects.toThrow(/JPEG, PNG, or WebP/i);
+  });
+
+  it('shows unlinked notice cleanly when MEMBER account has no linked SoluperProfile', async () => {
+    const fetchMock = createProfileFetchRouter({
+      'GET /api/auth/me': () => jsonResponse(200, { user: memberUser, redirectTo: '/member' }),
+      'GET /api/member/dashboard': () =>
+        jsonResponse(200, {
+          profile: memberUser,
+          clubProjects: [],
+          domains: [],
+          myEscalations: [],
+        }),
+      'GET /api/member/profile': () => jsonResponse(200, { profile: null }),
+    });
+
+    renderAt('/member', fetchMock);
+
+    await screen.findByText(/no public team profile is linked to your account yet/i, {}, { timeout: 4000 });
+  });
+
+  it('allows linked MEMBER to add/remove skills, preview/upload photo, save edits, and surface errors', async () => {
+    const user = userEvent.setup();
+    let storedProfile = {
+      ...SOLUPERS_DATA[0],
+      social: { github: 'https://github.com/hariomsandve', linkedin: 'https://linkedin.com/in/hariomsandve', twitter: '#' },
+    };
+
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.getContext = function mockGetContext() {
+      if (!this.isConnected) {
+        return { drawImage: vi.fn() };
+      }
+      return null;
+    };
+    HTMLCanvasElement.prototype.toBlob = function mockToBlob(cb, mime) {
+      cb(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: mime || 'image/jpeg' }));
+    };
+
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview-800');
+    URL.revokeObjectURL = vi.fn();
+
+    const OrigImage = globalThis.Image;
+    globalThis.Image = class MockImage {
+      constructor() {
+        this.naturalWidth = 1600;
+        this.naturalHeight = 800;
+      }
+      set src(_val) {
+        setTimeout(() => this.onload?.(), 0);
+      }
+    };
+
+    try {
+      const fetchMock = createProfileFetchRouter({
+        'GET /api/auth/me': () => jsonResponse(200, { user: memberUser, redirectTo: '/member' }),
+        'GET /api/member/dashboard': () =>
+          jsonResponse(200, {
+            profile: memberUser,
+            clubProjects: [],
+            domains: [],
+            myEscalations: [],
+          }),
+        'GET /api/member/profile': () => jsonResponse(200, { profile: storedProfile }),
+        'POST /api/member/profile/photo': async () => {
+          storedProfile = { ...storedProfile, image: '/api/team/9/photo?v=12345' };
+          return jsonResponse(200, { profile: storedProfile });
+        },
+        'PATCH /api/member/profile': async (_url, init) => {
+          const body = JSON.parse(init.body);
+          if (body.social?.github === 'ftp://invalid') {
+            return jsonResponse(400, { error: 'Social links must use a valid http:// or https:// URL.' });
+          }
+          storedProfile = { ...storedProfile, ...body };
+          return jsonResponse(200, { profile: storedProfile });
+        },
+        'GET /api/team': () => jsonResponse(200, { profiles: [storedProfile, ...SOLUPERS_DATA.slice(1)] }),
+      });
+
+      renderAt('/member', fetchMock);
+
+      const nameInput = await screen.findByLabelText(/public name/i, {}, { timeout: 4000 });
+      expect(nameInput).toHaveValue('Hariom Sandve');
+
+      // Select photo -> canvas resize -> preview rendered
+      const fileInput = screen.getByLabelText(/profile photo/i);
+      const jpegFile = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'avatar.jpg', {
+        type: 'image/jpeg',
+      });
+      await user.upload(fileInput, jpegFile);
+
+      await screen.findByText(/preview ready: 800×400px/i);
+      const previewImg = screen.getByAltText(/preview/i);
+      expect(previewImg).toHaveAttribute('src', 'blob:mock-preview-800');
+
+      // Add a skill and remove the first existing skill
+      await user.click(screen.getByRole('button', { name: /add skill/i }));
+      const newSkillName = screen.getByLabelText(/skill name 5/i);
+      await user.type(newSkillName, 'Rust');
+      await user.click(screen.getByRole('button', { name: /remove skill 1/i }));
+
+      // Error message displays when backend rejects invalid link
+      const githubInput = screen.getByLabelText(/github url/i);
+      await user.clear(githubInput);
+      await user.type(githubInput, 'ftp://invalid');
+      await user.click(screen.getByRole('button', { name: /save profile/i }));
+
+      await screen.findByText(/social links must use a valid http:\/\/ or https:\/\/ url/i);
+
+      // Fix GitHub link and save successfully
+      await user.clear(githubInput);
+      await user.type(githubInput, 'https://github.com/hariom-updated');
+      await user.clear(nameInput);
+      await user.type(nameInput, 'Hariom Updated');
+      await user.click(screen.getByRole('button', { name: /save profile/i }));
+
+      await screen.findByText(/profile changes saved and published/i);
+      expect(storedProfile.name).toBe('Hariom Updated');
+      expect(storedProfile.skills.some((s) => s.name === 'Rust')).toBe(true);
+    } finally {
+      HTMLCanvasElement.prototype.getContext = origGetContext;
+      HTMLCanvasElement.prototype.toBlob = origToBlob;
+      globalThis.Image = OrigImage;
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  }, 15000);
+
+  it('allows ADMIN to link a user account to a profile and update admin-only fields', async () => {
+    const user = userEvent.setup();
+    let adminProfiles = [
+      { ...SOLUPERS_DATA[0], userId: null, linkedUser: null },
+    ];
+
+    const fetchMock = createProfileFetchRouter({
+      'GET /api/auth/me': () => jsonResponse(200, { user: adminUser, redirectTo: '/admin' }),
+      'GET /api/admin/dashboard': () =>
+        jsonResponse(200, {
+          summary: { totalUsers: 2, activeAdmins: 1, activeMembers: 1, activeSessions: 1, openEscalations: 0 },
+        }),
+      'GET /api/admin/users': () =>
+        jsonResponse(200, { users: [adminUser, memberUser] }),
+      'GET /api/admin/escalations': () => jsonResponse(200, { escalations: [] }),
+      'GET /api/admin/profiles': () => jsonResponse(200, { profiles: adminProfiles }),
+      'PATCH /api/admin/profiles/9': async (_url, init) => {
+        const body = JSON.parse(init.body);
+        adminProfiles = [
+          {
+            ...adminProfiles[0],
+            ...body,
+            linkedUser: body.userId ? memberUser : null,
+          },
+        ];
+        return jsonResponse(200, { profile: adminProfiles[0] });
+      },
+    });
+
+    renderAt('/admin', fetchMock);
+
+    const accountSelect = await screen.findByLabelText(/linked account for hariom sandve/i, {}, { timeout: 4000 });
+    await user.selectOptions(accountSelect, memberUser.id);
+
+    const statusSelect = screen.getByLabelText(/status for hariom sandve/i);
+    await user.selectOptions(statusSelect, 'Past');
+
+    const saveButtons = screen.getAllByRole('button', { name: /^save$/i });
+    await user.click(saveButtons[0]);
+
+    await screen.findByText(/updated profile #9/i);
+    await screen.findByText(/linked to @hariom/i);
+  });
+
+  it('loads public /team and /team/:id from API with achievement image placeholder and falls back to static data when waking up', async () => {
+    const editedProfiles = SOLUPERS_DATA.map((p) =>
+      p.id === 9
+        ? {
+            ...p,
+            name: 'Hariom Live API',
+            personalAchievements: [
+              { title: 'Text Only Honor', desc: 'Recognized nationally', image: '' },
+            ],
+          }
+        : p,
+    );
+
+    const liveFetch = createProfileFetchRouter({
+      'GET /api/auth/me': () => jsonResponse(401, { error: 'Authentication required.' }),
+      'GET /api/team': () => jsonResponse(200, { profiles: editedProfiles }),
+      'GET /api/team/9': () => jsonResponse(200, { profile: editedProfiles[0] }),
+    });
+
+    renderAt('/team/9', liveFetch);
+    await screen.findByText('Hariom Live API', {}, { timeout: 4000 });
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /achievements/i }));
+    await screen.findByText('Text Only Honor');
+    await screen.findByText(/achievement highlight/i);
+
+    // Fallback when API rejects (backend waking up)
+    const wakingFetch = createProfileFetchRouter({
+      'GET /api/auth/me': () => jsonResponse(401, { error: 'Authentication required.' }),
+      'GET /api/team': () => Promise.reject(new Error('503 waking up')),
+    });
+    renderAt('/team', wakingFetch);
+    await waitFor(() => {
+      expect(screen.getByText('Sammed Chaugule')).toBeInTheDocument();
+    });
+  });
+});

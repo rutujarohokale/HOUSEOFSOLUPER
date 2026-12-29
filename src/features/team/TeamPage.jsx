@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { Users, Zap, Crown, UserMinus, Database, Search } from 'lucide-react';
 import { SectionTitle } from '../../shared/components/SectionTitle';
-import { SOLUPERS_DATA, CATEGORIES } from './data/solupersData';
+import { CATEGORIES } from './data/solupersData';
+import { useTeam } from '../../context/teamState';
 import { DirectoryCard } from './DirectoryCard';
 
 export const TeamPage = ({ theme, onSoluperClick }) => {
+  const { profiles } = useTeam();
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSubPage, setActiveSubPage] = useState("Lead");
 
-  const filteredSolupers = SOLUPERS_DATA.filter(soluper => {
+  const filteredSolupers = profiles.filter(soluper => {
     const matchesCategory = activeCategory === "All" || soluper.category === activeCategory;
     const matchesSearch = soluper.name.toLowerCase().includes(searchQuery.toLowerCase()) || soluper.role.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;

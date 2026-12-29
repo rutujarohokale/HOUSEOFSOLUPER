@@ -9,10 +9,16 @@ import { prisma as defaultPrisma } from './db/prisma.js';
 import { createAuthMiddleware } from './middleware/auth.js';
 import { createLoginRateLimiters } from './middleware/rateLimit.js';
 import { createAdminDashboardRouter } from './routes/adminDashboard.js';
+import { createAdminProfilesRouter } from './routes/adminProfiles.js';
 import { createAdminUsersRouter } from './routes/adminUsers.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createMemberRouter } from './routes/member.js';
+import {
+  createMemberPhotoRouter,
+  createMemberProfileRouter,
+} from './routes/memberProfile.js';
 import { createMentorshipRouter } from './routes/mentorship.js';
+import { createTeamRouter } from './routes/team.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_DIST_DIR = path.resolve(__dirname, '..', 'dist');
@@ -65,8 +71,11 @@ export function createApp({
   );
 
   app.use('/api', createScopedCorsMiddleware(corsAllowedOrigins));
-  app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser(env.sessionSecret));
+
+  // Raw binary photo upload route (500 KB max) is mounted before the global 64 KB JSON parser
+  app.use('/api/member', createMemberPhotoRouter({ prisma, requireAuth }));
+  app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -77,6 +86,7 @@ export function createApp({
     }
   });
 
+  app.use('/api/team', createTeamRouter({ prisma }));
   app.use(
     '/api/auth',
     createAuthRouter({ prisma, requireAuth, loginRateLimiters, adminIdleTimeoutMs }),
@@ -86,8 +96,16 @@ export function createApp({
     createAdminUsersRouter({ prisma, requireAuth, requireRole }),
   );
   app.use(
+    '/api/admin/profiles',
+    createAdminProfilesRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
     '/api/admin',
     createAdminDashboardRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
+    '/api/member',
+    createMemberProfileRouter({ prisma, requireAuth }),
   );
   app.use(
     '/api/member',

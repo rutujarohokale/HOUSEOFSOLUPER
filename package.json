@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "admin:bootstrap": "node server/cli/createFirstAdmin.js",
     "db:check": "node server/cli/checkDatabase.js",
+    "db:seed": "node server/cli/seedProfiles.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
