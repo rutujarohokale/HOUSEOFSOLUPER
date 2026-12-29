@@ -307,7 +307,7 @@ export const SOLUPERS_DATA = [
       { name: "Node.js", level: 78 },
       { name: "MongoDB", level: 75 }
     ],
-    social: { github: "https://github.com/rutujarohokale082-byte", linkedin: "https://www.linkedin.com/in/rutuja-rohokale-9399bb3a9", twitter: "#" },
+    social: { github: "https://github.com/rutujarohokale", linkedin: "https://www.linkedin.com/in/rutuja-rohokale-9399bb3a9", twitter: "#" },
     gradient: "from-amber-500 to-yellow-500",
     featured: false,
     personalAchievements: []
@@ -399,7 +399,7 @@ export const SOLUPERS_DATA = [
       { name: "Node.js", level: 78 },
       { name: "JavaScript", level: 82 }
     ],
-    social: { github: "https://github.com/mahajanmanish2007-bot", linkedin: "https://www.linkedin.com/in/manish-mahajan-a1138a331", twitter: "#" },
+    social: { github: "https://github.com/manish-war-mahajan", linkedin: "https://www.linkedin.com/in/manish-mahajan-a1138a331", twitter: "#" },
     gradient: "from-amber-500 to-yellow-500",
     featured: false,
     personalAchievements: []
