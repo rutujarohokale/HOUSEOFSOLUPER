@@ -133,7 +133,7 @@ The seeded directory in [`prisma/solupersSeedData.js`](./prisma/solupersSeedData
 | :--- | :--- | :--- | :--- | :--- |
 | **Madhura Uplanchi** | Jr. Soluper | AI/ML | [Practice-2](https://github.com/madhurauplanchi03-beep/Practice-2.git) | [LinkedIn](https://www.linkedin.com/in/madhura-uplanchi-50116a424) |
 | **Rutuja Rohokale** | Jr. Soluper | Full Stack | [rutujarohokale082-byte](https://github.com/rutujarohokale082-byte) | [LinkedIn](https://www.linkedin.com/in/rutuja-rohokale-9399bb3a9) |
-| **Soham Khose** | Jr. Soluper | AI/ML | [squidcheesecake-a11y](https://github.com/squidcheesecake-a11y) | [LinkedIn](https://www.linkedin.com/in/soham-khose-829235317/) |
+| **Soham Khose** | Jr. Soluper | AI/ML | [sohamkhose](https://github.com/sohamkhose) | [LinkedIn](https://www.linkedin.com/in/soham-khose-829235317/) |
 | **Vedant Gaikwad** | Jr. Soluper | AI & Data | [1vedu1go](https://github.com/1vedu1go) | [LinkedIn](https://www.linkedin.com/in/vedant-gaikwad-999a22381) |
 | **Vaishnavi Gavali** | Jr. Soluper | Design | [gavalivaishnavi12-code](https://github.com/gavalivaishnavi12-code) | [LinkedIn](https://www.linkedin.com/in/vaishnavi-gavali-a418a4385) |
 | **Manish Mahajan** | Jr. Soluper | AI/ML | [mahajanmanish2007-bot](https://github.com/mahajanmanish2007-bot) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |

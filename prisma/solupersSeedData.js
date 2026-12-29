@@ -330,7 +330,7 @@ export const SOLUPERS_DATA = [
       { name: "Python", level: 84 },
       { name: "REST APIs", level: 80 }
     ],
-    social: { github: "https://github.com/squidcheesecake-a11y", linkedin: "https://www.linkedin.com/in/soham-khose-829235317/", twitter: "#" },
+    social: { github: "https://github.com/sohamkhose", linkedin: "https://www.linkedin.com/in/soham-khose-829235317/", twitter: "#" },
     gradient: "from-amber-500 to-yellow-500",
     featured: false,
     personalAchievements: []
