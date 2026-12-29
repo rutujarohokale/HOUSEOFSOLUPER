@@ -1,12 +1,15 @@
 {
   // Set "name" to match your existing Cloudflare Worker name if different before deploying via Wrangler CLI.
-  "name": "houseofsoluper",
+  "name": "houseofsolupers",
   "main": "worker/index.js",
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*"]
+    "run_worker_first": [
+      "/api",
+      "/api/*"
+    ]
   }
 }
