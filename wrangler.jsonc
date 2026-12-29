@@ -1,8 +1,10 @@
 {
-  // Set "name" to match your existing Cloudflare Worker name if different before deploying via Wrangler CLI.
   "name": "houseofsoluper",
   "main": "worker/index.js",
   "compatibility_date": "2025-12-01",
+  "vars": {
+    "RENDER_ORIGIN": "https://houseofsoluper.onrender.com"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

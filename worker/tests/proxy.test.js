@@ -212,7 +212,12 @@ test('wrangler.jsonc configures Worker main, static SPA fallback, and /api/* run
   assert.ok(Array.isArray(config.assets?.run_worker_first));
   assert.ok(config.assets.run_worker_first.includes('/api'));
   assert.ok(config.assets.run_worker_first.includes('/api/*'));
-  assert.equal(config.vars?.RENDER_ORIGIN, undefined);
+  if (config.vars?.RENDER_ORIGIN !== undefined) {
+    assert.equal(validateRenderOrigin(config.vars.RENDER_ORIGIN).valid, true);
+  }
+  assert.equal(config.vars?.DATABASE_URL, undefined);
+  assert.equal(config.vars?.DIRECT_URL, undefined);
+  assert.equal(config.vars?.SESSION_SECRET, undefined);
 });
 
 test('isApiPath and validateRenderOrigin prevent open proxy and accept strict https Render origins', () => {
