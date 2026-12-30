@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "admin:bootstrap": "node server/cli/createFirstAdmin.js",
     "superadmin:bootstrap": "node server/cli/createFirstAdmin.js --superadmin",
+    "superadmins:seed": "node server/cli/seedSuperAdmins.js",
     "db:check": "node server/cli/checkDatabase.js",
     "db:seed": "node server/cli/seedProfiles.js",
     "prisma:generate": "prisma generate",
