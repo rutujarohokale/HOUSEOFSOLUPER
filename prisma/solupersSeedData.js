@@ -399,7 +399,7 @@ export const SOLUPERS_DATA = [
       { name: "Node.js", level: 78 },
       { name: "JavaScript", level: 82 }
     ],
-    social: { github: "https://github.com/manish-war521", linkedin: "https://www.linkedin.com/in/manish-mahajan-a1138a331", twitter: "#" },
+    social: { github: "https://github.com/manish-war-mahajan", linkedin: "https://www.linkedin.com/in/manish-mahajan-a1138a331", twitter: "#" },
     gradient: "from-amber-500 to-yellow-500",
     featured: false,
     personalAchievements: []
