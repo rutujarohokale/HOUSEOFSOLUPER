@@ -202,8 +202,8 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
     const user = userEvent.setup();
     const adminUser = {
       id: 'user-a1',
-      username: 'ops_admin',
-      displayName: 'Ops Admin',
+      username: 'hariom',
+      displayName: 'Hariom',
       role: 'ADMIN',
     };
 
@@ -233,6 +233,10 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/admin');
     });
+    expect(screen.getByAltText('Hariom Sandve')).toHaveAttribute(
+      'src',
+      '/images/hariom-sandve.jpg',
+    );
 
     // Provision role dropdown in /admin only contains MEMBER
     const roleSelect = await screen.findByLabelText(/provision account role/i);

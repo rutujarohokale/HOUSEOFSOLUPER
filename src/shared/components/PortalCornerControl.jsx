@@ -18,6 +18,66 @@ function getInitials(displayName, username) {
   return source.slice(0, 2).toUpperCase();
 }
 
+function cleanSlug(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function extractGithubHandle(url) {
+  if (typeof url !== 'string') return '';
+  const match = url.trim().toLowerCase().match(/github\.com\/([a-z0-9-]+)\/?$/i);
+  return match ? match[1] : '';
+}
+
+function findProfileForUser(profiles, user) {
+  if (!user || !Array.isArray(profiles) || profiles.length === 0) return null;
+
+  if (user.profileId !== undefined && user.profileId !== null) {
+    const byId = profiles.find((p) => Number(p.id) === Number(user.profileId));
+    if (byId) return byId;
+  }
+
+  const normDisplay = (user.displayName || '').trim().toLowerCase();
+  const normUsername = (user.username || '').trim().toLowerCase();
+  const displaySlug = cleanSlug(normDisplay);
+  const usernameSlug = cleanSlug(normUsername);
+
+  if (normDisplay) {
+    const byExactName = profiles.find(
+      (p) => (p.name || '').trim().toLowerCase() === normDisplay,
+    );
+    if (byExactName) return byExactName;
+  }
+
+  const bySlugOrGithub = profiles.find((p) => {
+    const pSlug = cleanSlug(p.name);
+    const ghHandle = extractGithubHandle(p.social?.github);
+    return (
+      (displaySlug && pSlug === displaySlug) ||
+      (usernameSlug && pSlug === usernameSlug) ||
+      (ghHandle && (ghHandle === normUsername || cleanSlug(ghHandle) === usernameSlug))
+    );
+  });
+  if (bySlugOrGithub) return bySlugOrGithub;
+
+  const firstTokens = new Set(
+    [normDisplay.split(/\s+/)[0], normUsername.split(/[._@-]/)[0]].filter(
+      (t) => t && t.length >= 3,
+    ),
+  );
+  if (firstTokens.size > 0) {
+    const firstMatches = profiles.filter((p) => {
+      const pFirst = (p.name || '').trim().toLowerCase().split(/\s+/)[0];
+      return pFirst && firstTokens.has(pFirst);
+    });
+    if (firstMatches.length === 1) return firstMatches[0];
+  }
+
+  return null;
+}
+
 export function PortalCornerControl({
   theme = 'dark',
   onNavigate,
@@ -31,21 +91,10 @@ export function PortalCornerControl({
   const { profiles } = useTeam();
   const [failedImageUrl, setFailedImageUrl] = useState('');
 
-  const matchedProfile = useMemo(() => {
-    if (!user || !Array.isArray(profiles) || profiles.length === 0) return null;
-    if (user.profileId !== undefined && user.profileId !== null) {
-      const byId = profiles.find((p) => Number(p.id) === Number(user.profileId));
-      if (byId) return byId;
-    }
-    const normDisplay = (user.displayName || '').trim().toLowerCase();
-    if (normDisplay) {
-      const byExactName = profiles.find(
-        (p) => (p.name || '').trim().toLowerCase() === normDisplay,
-      );
-      if (byExactName) return byExactName;
-    }
-    return null;
-  }, [profiles, user]);
+  const matchedProfile = useMemo(
+    () => findProfileForUser(profiles, user),
+    [profiles, user],
+  );
 
   const avatarUrl = user?.profileImage || matchedProfile?.image || '';
   const showImage = Boolean(avatarUrl) && failedImageUrl !== avatarUrl;
@@ -96,16 +145,20 @@ export function PortalCornerControl({
       aria-label={portalAriaLabel}
       title={`${displayName} (${user.role})`}
       className={`inline-flex items-center gap-2 focus:outline-none transition-transform hover:scale-105 active:scale-95 ${
-        showLabelNextToAvatar ? 'w-full justify-center py-1.5 px-3 rounded-xl border border-slate-500/25' : ''
+        showLabelNextToAvatar
+          ? 'w-full justify-center py-1.5 px-3 rounded-xl border border-slate-500/25'
+          : ''
       } ${className}`}
     >
-      <span className={`overflow-hidden flex items-center justify-center flex-shrink-0 ${squareClasses}`}>
+      <span
+        className={`overflow-hidden flex items-center justify-center flex-shrink-0 ${squareClasses}`}
+      >
         {showImage ? (
           <img
             src={avatarUrl}
             alt={displayName}
             onError={() => setFailedImageUrl(avatarUrl)}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-top"
           />
         ) : (
           <span className="text-xs font-bold uppercase tracking-wider">{initials}</span>

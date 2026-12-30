@@ -97,48 +97,49 @@ export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
             </span>
           </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-3">
-            <div className={`flex items-center p-1 rounded-full border backdrop-blur-md transition-colors mr-2 ${theme === 'bot' ? 'bg-black/50 border-green-900 rounded-none' : (theme === 'light' ? 'bg-white/40 border-slate-200 shadow-sm' : 'bg-slate-900/40 border-slate-700 shadow-xl')}`}>
-              {navLinks.map(link => {
-                const Icon = link.icon;
-                const active = isLinkActive(link);
-                return <button key={link.id} onClick={() => onNavigate(link.path)} className={getNavButtonStyle(link)}><Icon className={`w-3.5 h-3.5 ${theme === 'bot' && active ? 'animate-pulse' : ''}`} /><span>{link.name}</span></button>;
-              })}
+          {/* Right Controls: Desktop links + Unified Corner Sign In / Profile Square + Mobile toggles */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="hidden md:flex items-center gap-3">
+              <div className={`flex items-center p-1 rounded-full border backdrop-blur-md transition-colors mr-2 ${theme === 'bot' ? 'bg-black/50 border-green-900 rounded-none' : (theme === 'light' ? 'bg-white/40 border-slate-200 shadow-sm' : 'bg-slate-900/40 border-slate-700 shadow-xl')}`}>
+                {navLinks.map(link => {
+                  const Icon = link.icon;
+                  const active = isLinkActive(link);
+                  return <button key={link.id} onClick={() => onNavigate(link.path)} className={getNavButtonStyle(link)}><Icon className={`w-3.5 h-3.5 ${theme === 'bot' && active ? 'animate-pulse' : ''}`} /><span>{link.name}</span></button>;
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/')}
+                aria-label="Open sidebar workspace"
+                title="Back to Main Sidebar"
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${
+                  theme === 'bot'
+                    ? 'border-green-800 text-green-500 hover:border-green-500 hover:bg-green-950/30 rounded-none font-mono'
+                    : theme === 'light'
+                      ? 'bg-white border-slate-200 text-slate-700 hover:border-amber-500 hover:text-amber-600'
+                      : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-amber-500 hover:text-white'
+                }`}
+              >
+                <PanelLeft className="w-3.5 h-3.5" />
+                <span>Sidebar</span>
+              </button>
+              <button onClick={toggleTheme} className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${theme === 'bot' ? 'border-green-800 text-green-700 hover:border-green-500 hover:bg-green-950/30 rounded-none' : (theme === 'light' ? 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:shadow-md' : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:border-slate-600 hover:shadow-lg hover:shadow-amber-500/10')}`}>{getThemeIcon()}{getThemeLabel()}</button>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              aria-label="Open sidebar workspace"
-              title="Back to Main Sidebar"
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${
-                theme === 'bot'
-                  ? 'border-green-800 text-green-500 hover:border-green-500 hover:bg-green-950/30 rounded-none font-mono'
-                  : theme === 'light'
-                    ? 'bg-white border-slate-200 text-slate-700 hover:border-amber-500 hover:text-amber-600'
-                    : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-amber-500 hover:text-white'
-              }`}
-            >
-              <PanelLeft className="w-3.5 h-3.5" />
-              <span>Sidebar</span>
-            </button>
-            <button onClick={toggleTheme} className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${theme === 'bot' ? 'border-green-800 text-green-700 hover:border-green-500 hover:bg-green-950/30 rounded-none' : (theme === 'light' ? 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:shadow-md' : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:border-slate-600 hover:shadow-lg hover:shadow-amber-500/10')}`}>{getThemeIcon()}{getThemeLabel()}</button>
-            <PortalCornerControl theme={theme} guestPath="/login" onNavigate={onNavigate} />
-          </div>
 
-          {/* Mobile Right Controls */}
-          <div className="md:hidden flex items-center gap-2.5">
             <button
               onClick={toggleTheme}
               aria-label="Toggle Theme"
-              className={`p-2 rounded-full border ${theme === 'bot' ? 'border-green-800 text-green-500 bg-black' : (theme === 'light' ? 'border-slate-200 text-slate-700 bg-slate-50' : 'border-slate-700 text-slate-200 bg-slate-900')}`}
+              className={`md:hidden p-2 rounded-full border ${theme === 'bot' ? 'border-green-800 text-green-500 bg-black' : (theme === 'light' ? 'border-slate-200 text-slate-700 bg-slate-50' : 'border-slate-700 text-slate-200 bg-slate-900')}`}
             >
               {getThemeIcon()}
             </button>
+
+            <PortalCornerControl theme={theme} guestPath="/login" onNavigate={onNavigate} />
+
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle Mobile Menu"
-              className={`p-2 rounded-xl border transition-colors ${theme === 'bot' ? 'border-green-800 text-green-500 bg-black' : (theme === 'light' ? 'border-slate-200 text-slate-800 bg-slate-50' : 'border-slate-700 text-slate-100 bg-slate-900')}`}
+              className={`md:hidden p-2 rounded-xl border transition-colors ${theme === 'bot' ? 'border-green-800 text-green-500 bg-black' : (theme === 'light' ? 'border-slate-200 text-slate-800 bg-slate-50' : 'border-slate-700 text-slate-100 bg-slate-900')}`}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
