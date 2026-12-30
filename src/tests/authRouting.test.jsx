@@ -1,6 +1,6 @@
 import React from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
@@ -70,7 +70,8 @@ describe('Frontend Authentication & RBAC Routing', () => {
 
     await screen.findByLabelText(/username/i);
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    const loginForm = container.querySelector('form');
+    expect(within(loginForm).getByRole('button', { name: /sign in/i })).toBeInTheDocument();
 
     const inputs = container.querySelectorAll('form input');
     expect(inputs).toHaveLength(2);
@@ -85,7 +86,7 @@ describe('Frontend Authentication & RBAC Routing', () => {
     });
   });
 
-  it('routes unauthenticated header Portal click to /login and keeps public site intact', async () => {
+  it('routes unauthenticated header Sign In click to /login and keeps public site intact', async () => {
     const user = userEvent.setup();
     const fetchMock = createFetchRouter({
       'GET /api/auth/me': () => jsonResponse(401, { error: 'Authentication required.' }),
@@ -93,10 +94,10 @@ describe('Frontend Authentication & RBAC Routing', () => {
 
     renderAppAt('/about', fetchMock);
 
-    const portalBtn = await screen.findByRole('button', { name: /^portal$/i });
+    const signInBtn = await screen.findByRole('button', { name: /^sign in$/i });
     expect(screen.queryByText(/admin portal/i)).not.toBeInTheDocument();
 
-    await user.click(portalBtn);
+    await user.click(signInBtn);
 
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login');
@@ -145,11 +146,11 @@ describe('Frontend Authentication & RBAC Routing', () => {
       },
     });
 
-    renderAppAt('/login', fetchMock);
+    const { container } = renderAppAt('/login', fetchMock);
 
     await user.type(await screen.findByLabelText(/username/i), 'jane_member');
     await user.type(screen.getByLabelText(/password/i), 'Member!StrongPass99');
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    await user.click(within(container.querySelector('form')).getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/member');
@@ -284,7 +285,7 @@ describe('Frontend Authentication & RBAC Routing', () => {
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login');
     });
-    expect(screen.getByRole('button', { name: /^portal$/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^sign in$/i }).length).toBeGreaterThanOrEqual(1);
   });
 
   it('redirects ADMIN form login directly to /admin and surfaces invalid credential errors safely', async () => {
@@ -322,17 +323,17 @@ describe('Frontend Authentication & RBAC Routing', () => {
       'GET /api/admin/escalations': () => jsonResponse(200, { escalations: [] }),
     });
 
-    renderAppAt('/login', fetchMock);
+    const { container } = renderAppAt('/login', fetchMock);
 
     await user.type(await screen.findByLabelText(/username/i), 'root_admin');
     await user.type(screen.getByLabelText(/password/i), 'WrongPass!123');
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    await user.click(within(container.querySelector('form')).getByRole('button', { name: /sign in/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password');
     expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/login');
 
     await user.type(screen.getByLabelText(/password/i), 'Admin!StrongPass99');
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    await user.click(within(container.querySelector('form')).getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/admin');

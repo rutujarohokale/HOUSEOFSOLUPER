@@ -65,6 +65,7 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
       username: 'chief_superadmin',
       displayName: 'Chief Superadmin',
       role: 'SUPERADMIN',
+      profileImage: '/images/hariom-sandve.jpg',
     };
     const memberUser = {
       id: 'user-m1',
@@ -161,7 +162,13 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
       expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/superadmin');
     });
     expect(await screen.findByText(/full governance & audit console/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /superadmin/i })).toBeInTheDocument();
+    const cornerAvatarBtn = screen.getByRole('button', { name: /superadmin portal/i });
+    expect(cornerAvatarBtn).toBeInTheDocument();
+    expect(cornerAvatarBtn.textContent).not.toMatch(/superadmin/i);
+    expect(screen.getByAltText('Chief Superadmin')).toHaveAttribute(
+      'src',
+      '/images/hariom-sandve.jpg',
+    );
 
     // Superadmin allots ADMIN position
     await user.type(screen.getByPlaceholderText('username'), 'new_lead_admin');

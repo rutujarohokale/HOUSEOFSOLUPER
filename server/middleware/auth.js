@@ -43,6 +43,13 @@ export function createAuthMiddleware(
             displayName: true,
             role: true,
             isActive: true,
+            soluperProfile: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
+            },
           },
         },
       },
@@ -117,6 +124,8 @@ export function createAuthMiddleware(
       username: session.user.username,
       displayName: session.user.displayName,
       role: session.user.role,
+      profileId: session.user.soluperProfile?.id ?? null,
+      profileImage: session.user.soluperProfile?.image ?? null,
     };
 
     return next();

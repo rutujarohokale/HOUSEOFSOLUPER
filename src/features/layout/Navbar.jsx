@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Home, Users, Briefcase, Image, Activity, Trophy, Handshake, Sun, Bot, Moon, User, Menu, X, PanelLeft } from 'lucide-react';
-import { getPortalPathForRole, useAuth } from '../../context/authState';
+import { Home, Users, Briefcase, Image, Activity, Trophy, Handshake, Sun, Bot, Moon, Menu, X, PanelLeft } from 'lucide-react';
+import { PortalCornerControl } from '../../shared/components/PortalCornerControl';
 
 export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
-  const { user } = useAuth();
   const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -30,15 +29,6 @@ export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
     if (link.path === '/team') return location.pathname.startsWith('/team');
     return location.pathname === link.path;
   };
-
-  const portalPath = user ? getPortalPathForRole(user.role) : '/login';
-  const portalLabel = !user
-    ? 'Portal'
-    : user.role === 'SUPERADMIN'
-      ? 'Superadmin'
-      : user.role === 'ADMIN'
-        ? 'Admin Portal'
-        : 'Member Portal';
 
   const getThemeIcon = () => {
     if (theme === 'light') return <Sun className="w-4 h-4" />;
@@ -133,15 +123,7 @@ export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
               <span>Sidebar</span>
             </button>
             <button onClick={toggleTheme} className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${theme === 'bot' ? 'border-green-800 text-green-700 hover:border-green-500 hover:bg-green-950/30 rounded-none' : (theme === 'light' ? 'bg-white border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:shadow-md' : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:border-slate-600 hover:shadow-lg hover:shadow-amber-500/10')}`}>{getThemeIcon()}{getThemeLabel()}</button>
-            <button
-              onClick={() => onNavigate(portalPath)}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-bold border transition-all shadow-sm ${theme === 'bot'
-                ? 'border-green-500 text-green-500 bg-black hover:border-green-400 hover:bg-green-950/30 rounded-none font-mono shadow-[0_0_10px_rgba(34,197,94,0.2)]'
-                : (theme === 'light' ? 'bg-amber-600 border-amber-600 text-white hover:bg-amber-500 hover:shadow-md' : 'bg-amber-600 border-amber-600 text-white hover:bg-amber-500 hover:shadow-lg hover:shadow-amber-500/15')
-                }`}
-            >
-              <User className="w-3.5 h-3.5" /> {portalLabel}
-            </button>
+            <PortalCornerControl theme={theme} guestPath="/login" onNavigate={onNavigate} />
           </div>
 
           {/* Mobile Right Controls */}
@@ -198,15 +180,14 @@ export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
                 >
                   <PanelLeft className="w-4 h-4" /> Sidebar
                 </button>
-                <button
-                  onClick={() => handleMobileNav(portalPath)}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold border transition-all ${theme === 'bot'
-                    ? 'border-green-500 text-green-500 bg-black font-mono'
-                    : (theme === 'light' ? 'bg-amber-600 border-amber-600 text-white' : 'bg-amber-600 border-amber-600 text-white')
-                    }`}
-                >
-                  <User className="w-4 h-4" /> {portalLabel}
-                </button>
+                <PortalCornerControl
+                  theme={theme}
+                  guestPath="/login"
+                  onNavigate={onNavigate}
+                  showLabelNextToAvatar
+                  className="flex-1"
+                  onAfterNavigate={() => setMobileMenuOpen(false)}
+                />
               </div>
             </div>
           </div>

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { WORKSPACE_NAV_MENUS, WORKSPACE_SECTIONS } from './data/workspaceData';
 import { useSiteContent } from '../../context/siteContentState';
+import { PortalCornerControl } from '../../shared/components/PortalCornerControl';
 
 export const WorkspaceContentPage = ({
   sectionId,
@@ -240,17 +241,12 @@ export const WorkspaceContentPage = ({
               {getThemeIcon()}
             </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('/signin')}
-              className={`px-4 py-1.5 text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center transition-colors ${
-                isBot
-                  ? 'border border-green-500 text-green-400 bg-black hover:bg-green-950/30 font-mono rounded-none'
-                  : 'bg-[#910000] text-white border border-[#886237] hover:bg-[#750000]'
-              }`}
-            >
-              Sign In
-            </button>
+            <PortalCornerControl
+              theme={theme}
+              guestPath="/signin"
+              variant="workspace"
+              onNavigate={onNavigate}
+            />
 
             <button
               type="button"

@@ -61,6 +61,13 @@ export function createAuthRouter({
         passwordHash: true,
         role: true,
         isActive: true,
+        soluperProfile: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
       },
     });
 
@@ -137,6 +144,8 @@ export function createAuthRouter({
       username: user.username,
       displayName: user.displayName,
       role: user.role,
+      profileId: user.soluperProfile?.id ?? null,
+      profileImage: user.soluperProfile?.image ?? null,
     };
 
     return res.status(200).json({
