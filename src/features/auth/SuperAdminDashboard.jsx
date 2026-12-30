@@ -33,6 +33,7 @@ import { useAuth } from '../../context/authState';
 import { useSiteContent } from '../../context/siteContentState';
 import AdminPostsModerationPanel from './AdminPostsModerationPanel';
 import AdminProfilesPanel from './AdminProfilesPanel';
+import MemberProfileEditor from './MemberProfileEditor';
 import { getPortalThemeClasses } from './portalStyles';
 import SiteContentEditor from './SiteContentEditor';
 
@@ -50,6 +51,7 @@ const SUPERADMIN_TABS = [
   { key: 'deleted', label: 'Deleted Data Vault' },
   { key: 'audits', label: 'Audit Trail' },
   { key: 'content', label: 'Portfolio & Blogs CMS' },
+  { key: 'profile', label: 'Edit Profile' },
 ];
 
 export default function SuperAdminDashboard({ theme = 'dark' }) {
@@ -751,6 +753,10 @@ export default function SuperAdminDashboard({ theme = 'dark' }) {
                   ))}
                 </div>
               </div>
+            )}
+
+            {activeTab === 'profile' && (
+              <MemberProfileEditor theme={theme} onSessionExpired={refreshSession} />
             )}
           </>
         )}

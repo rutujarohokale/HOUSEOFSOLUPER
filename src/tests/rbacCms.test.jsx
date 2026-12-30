@@ -316,4 +316,89 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
     await user.click(screen.getByRole('button', { name: /read full post/i }));
     expect(screen.getByText('Full technical breakdown paragraph.')).toBeInTheDocument();
   });
+
+  it('allows SUPERADMIN to edit and save their linked team profile from Edit Profile tab', async () => {
+    const user = userEvent.setup();
+    const superUser = {
+      id: 'user-sa-parth',
+      username: 'tech_lead',
+      displayName: 'Parth Chaudhari',
+      role: 'SUPERADMIN',
+    };
+    let linkedProfile = {
+      id: 14,
+      orderIndex: 13,
+      userId: 'user-sa-parth',
+      name: 'Parth Chaudhari',
+      role: 'Technical Lead',
+      category: 'Full Stack',
+      status: 'Active',
+      roleGroup: 'Lead',
+      image: '/images/parth.jpg',
+      bio: 'Original bio',
+      location: 'Pune',
+      joined: '2025',
+      commits: 100,
+      projects: 5,
+      skills: [{ name: 'React', level: 90 }],
+      social: { github: 'https://github.com/parth-dev55', linkedin: '', twitter: '' },
+      gradient: 'from-amber-500 to-orange-600',
+      featured: true,
+      personalAchievements: [],
+    };
+
+    const patchMock = vi.fn((_u, init) => {
+      const body = JSON.parse(init.body);
+      linkedProfile = { ...linkedProfile, ...body };
+      return jsonResponse(200, { profile: linkedProfile });
+    });
+
+    const fetchMock = createCmsRouter({
+      'GET /api/auth/me': () => jsonResponse(200, { user: superUser, redirectTo: '/superadmin' }),
+      'GET /api/superadmin/overview': () =>
+        jsonResponse(200, {
+          summary: {
+            activeSuperAdmins: 3,
+            activeAdmins: 0,
+            activeMembers: 5,
+            unrevertedAdminRevisions: 0,
+            deletedItemsTotal: 0,
+            auditCount: 1,
+          },
+        }),
+      'GET /api/admin/users': () => jsonResponse(200, { users: [superUser] }),
+      'GET /api/superadmin/revisions': () => jsonResponse(200, { revisions: [] }),
+      'GET /api/superadmin/audit-logs': () => jsonResponse(200, { logs: [] }),
+      'GET /api/superadmin/deleted': () =>
+        jsonResponse(200, {
+          deletedPosts: [],
+          deletedSections: [],
+          deletedMedia: [],
+          removedUsers: [],
+        }),
+      'GET /api/admin/escalations': () => jsonResponse(200, { escalations: [] }),
+      'GET /api/member/profile': () => jsonResponse(200, { profile: linkedProfile }),
+      'PATCH /api/member/profile': patchMock,
+    });
+
+    renderAt('/superadmin', fetchMock);
+    expect(await screen.findByText(/full governance & audit console/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /edit profile/i }));
+
+    expect(await screen.findByText(/Profile #14/i)).toBeInTheDocument();
+    const bioInput = screen.getByDisplayValue('Original bio');
+    await user.clear(bioInput);
+    await user.type(bioInput, 'Updated superadmin bio');
+
+    await user.click(screen.getByRole('button', { name: /^save profile$/i }));
+
+    await waitFor(() => {
+      expect(patchMock).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      await screen.findByText(/Profile changes saved and published to the team pages/i),
+    ).toBeInTheDocument();
+    expect(linkedProfile.bio).toBe('Updated superadmin bio');
+  });
 });
