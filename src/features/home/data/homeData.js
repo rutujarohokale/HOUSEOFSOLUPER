@@ -78,6 +78,33 @@ export const NOTICES = [
   },
 ];
 
+export const SECONDARY_NOTICES = [
+  {
+    id: 101,
+    type: 'Event',
+    date: 'Nov 02',
+    title: 'Open-Source Sprint Week',
+    desc: 'Ship pull requests across House of Solupers repositories with live mentor code reviews.',
+    image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=600&auto=format&fit=crop'
+  },
+  {
+    id: 102,
+    type: 'System',
+    date: 'Oct 30',
+    title: 'Embedded & IoT Lab Sync',
+    desc: 'Hardware and edge telemetry sandbox is open for cross-branch teams testing live sensor rigs.',
+    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=600&auto=format&fit=crop'
+  },
+  {
+    id: 103,
+    type: 'Urgent',
+    date: 'Oct 28',
+    title: 'Builder Demo Night',
+    desc: 'Reserve your 5-minute lightning slot to showcase working prototypes to peers and alumni.',
+    image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=600&auto=format&fit=crop'
+  },
+];
+
 export const MISSION_CARDS = [
   {
     title: "This is Not Just a Coding Club",

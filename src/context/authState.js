@@ -5,6 +5,7 @@ export const DEFAULT_ADMIN_IDLE_TIMEOUT_MS = 20 * 60 * 1000;
 export const AuthContext = createContext(null);
 
 export function getPortalPathForRole(role) {
+  if (role === 'SUPERADMIN') return '/superadmin';
   if (role === 'ADMIN') return '/admin';
   if (role === 'MEMBER') return '/member';
   return '/login';
@@ -13,7 +14,9 @@ export function getPortalPathForRole(role) {
 export function sanitizeReturnPath(candidate) {
   if (typeof candidate !== 'string') return null;
   if (!candidate.startsWith('/') || candidate.startsWith('//')) return null;
-  if (candidate === '/member' || candidate === '/admin') return candidate;
+  if (candidate === '/member' || candidate === '/admin' || candidate === '/superadmin') {
+    return candidate;
+  }
   return null;
 }
 

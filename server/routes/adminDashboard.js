@@ -34,13 +34,14 @@ export function createAdminDashboardRouter({
 } = {}) {
   const router = express.Router();
 
-  router.use(requireAuth, requireRole('ADMIN'));
+  router.use(requireAuth, requireRole('ADMIN', 'SUPERADMIN'));
 
   router.get('/dashboard', async (req, res) => {
     const now = new Date();
     const [
       totalUsers,
       activeUsers,
+      superAdminCount,
       adminCount,
       memberCount,
       activeSessions,
@@ -48,6 +49,7 @@ export function createAdminDashboardRouter({
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { isActive: true } }),
+      prisma.user.count({ where: { role: 'SUPERADMIN', isActive: true } }),
       prisma.user.count({ where: { role: 'ADMIN', isActive: true } }),
       prisma.user.count({ where: { role: 'MEMBER', isActive: true } }),
       prisma.session.count({
@@ -73,6 +75,7 @@ export function createAdminDashboardRouter({
       summary: {
         totalUsers,
         activeUsers,
+        activeSuperAdmins: superAdminCount,
         activeAdmins: adminCount,
         activeMembers: memberCount,
         activeSessions,

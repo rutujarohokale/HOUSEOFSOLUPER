@@ -34,9 +34,11 @@ export const Navbar = ({ theme, toggleTheme, onNavigate }) => {
   const portalPath = user ? getPortalPathForRole(user.role) : '/login';
   const portalLabel = !user
     ? 'Portal'
-    : user.role === 'ADMIN'
-      ? 'Admin Portal'
-      : 'Member Portal';
+    : user.role === 'SUPERADMIN'
+      ? 'Superadmin'
+      : user.role === 'ADMIN'
+        ? 'Admin Portal'
+        : 'Member Portal';
 
   const getThemeIcon = () => {
     if (theme === 'light') return <Sun className="w-4 h-4" />;

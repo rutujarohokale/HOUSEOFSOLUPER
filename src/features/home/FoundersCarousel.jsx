@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Quote } from 'lucide-react';
 import { FOUNDERS_NOTES } from './data/homeData';
 import { useTeam } from '../../context/teamState';
+import { useSiteContent } from '../../context/siteContentState';
 
 const FOUNDER_NOTE_PROFILE_IDS = {
   'Hariom Sandve': 9,
@@ -27,13 +28,21 @@ function findMatchingProfile(profiles, note) {
 export const FoundersCarousel = ({ theme }) => {
   const navigate = useNavigate();
   const { profiles } = useTeam();
+  const cms = useSiteContent();
+  const notesConfig = cms?.siteContent?.notes;
+  const noteCards = Array.isArray(notesConfig?.cards) && notesConfig.cards.length > 0
+    ? notesConfig.cards
+    : FOUNDERS_NOTES;
+  const centerStickerUrl = notesConfig?.centerStickerUrl || '/images/solupers-ring-sticker.png';
   const activeNotes = useMemo(
     () =>
-      FOUNDERS_NOTES.map((note) => ({
-        note,
-        profile: findMatchingProfile(profiles, note),
-      })).filter(({ profile }) => profile && profile.status === 'Active'),
-    [profiles],
+      noteCards
+        .map((note) => ({
+          note,
+          profile: findMatchingProfile(profiles, note),
+        }))
+        .filter(({ profile }) => !profile || profile.status === 'Active'),
+    [noteCards, profiles],
   );
   const count = activeNotes.length;
   const stepAngle = count > 0 ? 360 / count : 360;
@@ -74,7 +83,7 @@ export const FoundersCarousel = ({ theme }) => {
   const mobileScale = isMobile
     ? Math.min(1, Math.max(0.52, (windowWidth - 48) / 510))
     : 1;
-  const stageHeight = isMobile ? Math.max(300, Math.round(560 * mobileScale)) : 560;
+  const stageHeight = isMobile ? Math.max(290, Math.round(540 * mobileScale)) : 540;
 
   const activeIndex = useMemo(() => {
     if (count === 0) return 0;
@@ -139,7 +148,7 @@ export const FoundersCarousel = ({ theme }) => {
   // Unified 3D rotating ring across Desktop, Tablet, and Mobile
   return (
     <div
-      className="w-full min-w-0 max-w-xl mx-auto px-2 sm:px-4 relative z-20 flex flex-col"
+      className="w-full min-w-0 max-w-xl mx-auto px-1 sm:px-2 relative z-20 flex flex-col"
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') setIsHovered(true);
       }}
@@ -157,7 +166,7 @@ export const FoundersCarousel = ({ theme }) => {
       aria-label="Solupers Notes 3D Carousel"
     >
       {/* Clean Aligned Header */}
-      <div className="mb-4 sm:mb-6 min-h-[28px] flex items-center justify-center lg:justify-start">
+      <div className="mb-3 sm:mb-4 min-h-[28px] flex items-center justify-center lg:justify-start">
         <h3
           className={`text-xs sm:text-sm font-bold uppercase tracking-widest flex items-center gap-2 ${
             theme === 'bot'
@@ -191,7 +200,7 @@ export const FoundersCarousel = ({ theme }) => {
               : undefined
           }
         >
-          <div className="w-full h-[560px] flex items-center justify-center perspective-1000 overflow-visible">
+          <div className="w-full h-[540px] flex items-center justify-center perspective-1000 overflow-visible">
             <div
               className={`relative preserve-3d ${isSnapping ? 'transition-transform duration-500 ease-out' : ''}`}
               style={{
@@ -212,16 +221,16 @@ export const FoundersCarousel = ({ theme }) => {
                 }}
               >
                 <img
-                  src="/images/solupers-ring-sticker.png"
+                  src={centerStickerUrl}
                   alt="Solupers Emblem"
                   draggable={false}
                   className="w-full h-full object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.55)]"
                 />
               </div>
           {activeNotes.map(({ note, profile: soluper }, index) => {
-            const displayName = soluper?.name || note.name;
-            const displayRole = soluper?.role || note.role;
-            const displayImage = soluper?.image || note.image;
+            const displayName = note.name || soluper?.name;
+            const displayRole = note.role || soluper?.role;
+            const displayImage = note.image || soluper?.image;
             const angle = stepAngle * index;
             const isFront = index === activeIndex;
 

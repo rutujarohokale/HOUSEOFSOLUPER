@@ -60,8 +60,10 @@ export function createAuthMiddleware(
     }
 
     const lastSeenTime = new Date(session.lastSeenAt || session.createdAt).getTime();
+    const hasIdleTimeout =
+      session.user.role === 'ADMIN' || session.user.role === 'SUPERADMIN';
     if (
-      session.user.role === 'ADMIN' &&
+      hasIdleTimeout &&
       Number.isFinite(adminIdleTimeoutMs) &&
       adminIdleTimeoutMs > 0 &&
       now.getTime() - lastSeenTime >= adminIdleTimeoutMs
@@ -75,10 +77,14 @@ export function createAuthMiddleware(
           prisma.auditLog.create({
             data: {
               actorUserId: session.user.id,
+              actorRole: session.user.role,
               action: 'ADMIN_SESSION_IDLE_TIMEOUT',
               targetUserId: session.user.id,
+              entityType: 'SESSION',
+              entityId: session.id,
               metadata: {
                 sessionId: session.id,
+                role: session.user.role,
                 idleTimeoutMs: adminIdleTimeoutMs,
               },
             },

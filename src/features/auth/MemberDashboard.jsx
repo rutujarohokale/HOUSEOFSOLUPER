@@ -4,6 +4,7 @@ import { Briefcase, GraduationCap, LogOut, MessageSquare, Shield } from 'lucide-
 import { fetchMemberDashboard } from '../../api/auth';
 import { useAuth } from '../../context/authState';
 import MemberProfileEditor from './MemberProfileEditor';
+import MemberPostsPanel from './MemberPostsPanel';
 
 export default function MemberDashboard({ theme = 'dark' }) {
   const { user, logout, refreshSession } = useAuth();
@@ -109,6 +110,8 @@ export default function MemberDashboard({ theme = 'dark' }) {
         ) : (
           <>
             <MemberProfileEditor theme={theme} onSessionExpired={refreshSession} />
+
+            <MemberPostsPanel theme={theme} onSessionExpired={refreshSession} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className={`p-6 border space-y-4 ${cardClass}`}>

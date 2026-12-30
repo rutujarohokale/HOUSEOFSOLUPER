@@ -18,6 +18,11 @@ async function main() {
   const rawUsername = process.env.ADMIN_USERNAME;
   const rawPassword = process.env.ADMIN_PASSWORD;
   const rawDisplayName = process.env.ADMIN_DISPLAY_NAME;
+  const requestedRole =
+    process.argv.includes('--superadmin') ||
+    (process.env.ADMIN_ROLE || '').trim().toUpperCase() === 'SUPERADMIN'
+      ? 'SUPERADMIN'
+      : 'ADMIN';
 
   const usernameResult = validateUsername(rawUsername);
   if (!usernameResult.valid) {
@@ -44,13 +49,13 @@ async function main() {
 
   const outcome = await prisma.$transaction(
     async (tx) => {
-      const existingAdmin = await tx.user.findFirst({
-        where: { role: 'ADMIN' },
+      const existingRoleHolder = await tx.user.findFirst({
+        where: { role: requestedRole },
         select: { id: true, username: true },
       });
 
-      if (existingAdmin) {
-        return { status: 'admin_exists', username: existingAdmin.username };
+      if (existingRoleHolder) {
+        return { status: 'role_exists', role: requestedRole, username: existingRoleHolder.username };
       }
 
       const existingUser = await tx.user.findUnique({
@@ -67,7 +72,7 @@ async function main() {
           username: usernameResult.username,
           displayName: displayNameResult.displayName,
           passwordHash,
-          role: 'ADMIN',
+          role: requestedRole,
           isActive: true,
         },
         select: {
@@ -82,8 +87,15 @@ async function main() {
       await tx.auditLog.create({
         data: {
           actorUserId: null,
-          action: 'BOOTSTRAP_ADMIN_CREATED',
+          actorRole: 'SYSTEM',
+          action:
+            requestedRole === 'SUPERADMIN'
+              ? 'BOOTSTRAP_SUPERADMIN_CREATED'
+              : 'BOOTSTRAP_ADMIN_CREATED',
           targetUserId: created.id,
+          entityType: 'USER',
+          entityId: created.id,
+          afterState: { username: created.username, role: created.role },
           metadata: {
             username: created.username,
             role: created.role,
@@ -97,9 +109,9 @@ async function main() {
     { isolationLevel: 'Serializable' },
   );
 
-  if (outcome.status === 'admin_exists') {
+  if (outcome.status === 'role_exists') {
     console.error(
-      `Refusing to create admin: an ADMIN account ("${outcome.username}") already exists.`,
+      `Refusing to create ${outcome.role}: an account ("${outcome.username}") already exists.`,
     );
     process.exitCode = 1;
     return;
@@ -107,14 +119,14 @@ async function main() {
 
   if (outcome.status === 'username_taken') {
     console.error(
-      `Refusing to create admin: username "${outcome.username}" is already in use.`,
+      `Refusing to create ${requestedRole}: username "${outcome.username}" is already in use.`,
     );
     process.exitCode = 1;
     return;
   }
 
   console.log(
-    `Created initial ADMIN user "${outcome.user.username}" (id: ${outcome.user.id}).`,
+    `Created initial ${outcome.user.role} user "${outcome.user.username}" (id: ${outcome.user.id}).`,
   );
 }
 

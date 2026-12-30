@@ -21,7 +21,13 @@ const loginSchema = z
   .strict();
 
 export function getPostLoginRedirect(role) {
-  return role === 'ADMIN' ? '/admin' : '/member';
+  if (role === 'SUPERADMIN') return '/superadmin';
+  if (role === 'ADMIN') return '/admin';
+  return '/member';
+}
+
+function getRoleIdleTimeoutMs(role, adminIdleTimeoutMs) {
+  return role === 'ADMIN' || role === 'SUPERADMIN' ? adminIdleTimeoutMs : null;
 }
 
 export function createAuthRouter({
@@ -111,8 +117,11 @@ export function createAuthRouter({
       prisma.auditLog.create({
         data: {
           actorUserId: user.id,
+          actorRole: user.role,
           action: 'LOGIN_SUCCESS',
           targetUserId: user.id,
+          entityType: 'USER',
+          entityId: user.id,
           metadata: {
             username: user.username,
             role: user.role,
@@ -133,7 +142,7 @@ export function createAuthRouter({
     return res.status(200).json({
       user: safeUser,
       redirectTo: getPostLoginRedirect(safeUser.role),
-      idleTimeoutMs: safeUser.role === 'ADMIN' ? adminIdleTimeoutMs : null,
+      idleTimeoutMs: getRoleIdleTimeoutMs(safeUser.role, adminIdleTimeoutMs),
     });
   });
 
@@ -172,7 +181,7 @@ export function createAuthRouter({
     return res.status(200).json({
       user: req.user,
       redirectTo: getPostLoginRedirect(req.user.role),
-      idleTimeoutMs: req.user.role === 'ADMIN' ? adminIdleTimeoutMs : null,
+      idleTimeoutMs: getRoleIdleTimeoutMs(req.user.role, adminIdleTimeoutMs),
     });
   });
 

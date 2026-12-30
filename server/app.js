@@ -18,6 +18,17 @@ import {
   createMemberProfileRouter,
 } from './routes/memberProfile.js';
 import { createMentorshipRouter } from './routes/mentorship.js';
+import {
+  createAdminPostsRouter,
+  createMemberPostsRouter,
+  createPublicPostsRouter,
+} from './routes/posts.js';
+import {
+  createAdminSiteContentRouter,
+  createPublicSiteRouter,
+  createSiteMediaUploadRouter,
+} from './routes/siteContent.js';
+import { createSuperAdminRouter } from './routes/superadmin.js';
 import { createTeamRouter } from './routes/team.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,8 +84,9 @@ export function createApp({
   app.use('/api', createScopedCorsMiddleware(corsAllowedOrigins));
   app.use(cookieParser(env.sessionSecret));
 
-  // Raw binary photo upload route (500 KB max) is mounted before the global 64 KB JSON parser
+  // Raw binary photo upload routes are mounted before the global 64 KB JSON parser
   app.use('/api/member', createMemberPhotoRouter({ prisma, requireAuth }));
+  app.use('/api/site', createSiteMediaUploadRouter({ prisma, requireAuth, requireRole }));
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', async (_req, res) => {
@@ -87,6 +99,8 @@ export function createApp({
   });
 
   app.use('/api/team', createTeamRouter({ prisma }));
+  app.use('/api/site', createPublicSiteRouter({ prisma }));
+  app.use('/api/posts', createPublicPostsRouter({ prisma }));
   app.use(
     '/api/auth',
     createAuthRouter({ prisma, requireAuth, loginRateLimiters, adminIdleTimeoutMs }),
@@ -100,8 +114,24 @@ export function createApp({
     createAdminProfilesRouter({ prisma, requireAuth, requireRole }),
   );
   app.use(
+    '/api/admin/site-content',
+    createAdminSiteContentRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
+    '/api/admin/posts',
+    createAdminPostsRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
     '/api/admin',
     createAdminDashboardRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
+    '/api/superadmin',
+    createSuperAdminRouter({ prisma, requireAuth, requireRole }),
+  );
+  app.use(
+    '/api/member/posts',
+    createMemberPostsRouter({ prisma, requireAuth, requireRole }),
   );
   app.use(
     '/api/member',

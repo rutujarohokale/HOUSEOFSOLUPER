@@ -10,6 +10,7 @@ datasource db {
 }
 
 enum Role {
+  SUPERADMIN
   ADMIN
   MEMBER
 }
@@ -19,6 +20,13 @@ enum EscalationStatus {
   IN_REVIEW
   RESOLVED
   DISMISSED
+}
+
+enum PostStatus {
+  DRAFT
+  SUBMITTED
+  PUBLISHED
+  REJECTED
 }
 
 model User {
@@ -33,12 +41,22 @@ model User {
   lastLoginAt  DateTime?
 
   sessions             Session[]
-  actorAudits          AuditLog[]          @relation("AuditActor")
-  targetAudits         AuditLog[]          @relation("AuditTarget")
+  actorAudits          AuditLog[]            @relation("AuditActor")
+  targetAudits         AuditLog[]            @relation("AuditTarget")
+  revertedAudits       AuditLog[]            @relation("AuditReverter")
   mentorshipSessions   MentorshipSession[]
-  submittedEscalations EscalationTicket[]  @relation("EscalationAuthor")
-  moderatedEscalations EscalationTicket[]  @relation("EscalationModerator")
+  submittedEscalations EscalationTicket[]    @relation("EscalationAuthor")
+  moderatedEscalations EscalationTicket[]    @relation("EscalationModerator")
   soluperProfile       SoluperProfile?
+  authoredPosts        BlogPost[]            @relation("PostAuthor")
+  reviewedPosts        BlogPost[]            @relation("PostReviewer")
+  deletedPosts         BlogPost[]            @relation("PostDeleter")
+  updatedSections      SiteContentSection[]  @relation("SectionUpdater")
+  deletedSections      SiteContentSection[]  @relation("SectionDeleter")
+  contentRevisions     SiteContentRevision[] @relation("RevisionEditor")
+  revertedRevisions    SiteContentRevision[] @relation("RevisionReverter")
+  uploadedMedia        SiteMedia[]           @relation("MediaUploader")
+  deletedMedia         SiteMedia[]           @relation("MediaDeleter")
 }
 
 model Session {
@@ -57,18 +75,28 @@ model Session {
 }
 
 model AuditLog {
-  id           String   @id @default(cuid())
-  actorUserId  String?
-  action       String   @db.VarChar(64)
-  targetUserId String?
-  metadata     Json?
-  createdAt    DateTime @default(now())
+  id               String    @id @default(cuid())
+  actorUserId      String?
+  actorRole        String?   @db.VarChar(24)
+  action           String    @db.VarChar(64)
+  targetUserId     String?
+  entityType       String?   @db.VarChar(48)
+  entityId         String?   @db.VarChar(128)
+  beforeState      Json?
+  afterState       Json?
+  metadata         Json?
+  revertedAt       DateTime?
+  revertedByUserId String?
+  createdAt        DateTime  @default(now())
 
-  actor  User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
-  target User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  actor      User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  target     User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  revertedBy User? @relation("AuditReverter", fields: [revertedByUserId], references: [id], onDelete: SetNull)
 
   @@index([actorUserId])
   @@index([targetUserId])
+  @@index([action])
+  @@index([entityType])
   @@index([createdAt])
 }
 
@@ -138,4 +166,87 @@ model SoluperProfile {
 
   @@index([orderIndex])
   @@index([status])
+}
+
+model SiteContentSection {
+  sectionKey      String    @id @db.VarChar(64)
+  title           String    @db.VarChar(120)
+  data            Json
+  isDeleted       Boolean   @default(false)
+  deletedAt       DateTime?
+  deletedByUserId String?
+  updatedByUserId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  updatedBy User?                 @relation("SectionUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  deletedBy User?                 @relation("SectionDeleter", fields: [deletedByUserId], references: [id], onDelete: SetNull)
+  revisions SiteContentRevision[]
+
+  @@index([isDeleted])
+}
+
+model SiteContentRevision {
+  id               String    @id @default(cuid())
+  sectionKey       String    @db.VarChar(64)
+  editorUserId     String?
+  editorRole       String    @db.VarChar(24)
+  summary          String    @db.VarChar(240)
+  previousData     Json
+  newData          Json
+  revertedAt       DateTime?
+  revertedByUserId String?
+  createdAt        DateTime  @default(now())
+
+  section    SiteContentSection @relation(fields: [sectionKey], references: [sectionKey], onDelete: Cascade)
+  editor     User?              @relation("RevisionEditor", fields: [editorUserId], references: [id], onDelete: SetNull)
+  revertedBy User?              @relation("RevisionReverter", fields: [revertedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([sectionKey, createdAt])
+  @@index([editorUserId])
+}
+
+model SiteMedia {
+  id               String    @id @default(cuid())
+  filename         String    @db.VarChar(160)
+  mimeType         String    @db.VarChar(32)
+  data             Bytes
+  uploadedByUserId String?
+  isDeleted        Boolean   @default(false)
+  deletedAt        DateTime?
+  deletedByUserId  String?
+  createdAt        DateTime  @default(now())
+
+  uploadedBy User? @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  deletedBy  User? @relation("MediaDeleter", fields: [deletedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([uploadedByUserId])
+  @@index([isDeleted])
+}
+
+model BlogPost {
+  id               String     @id @default(cuid())
+  title            String     @db.VarChar(160)
+  slug             String     @unique @db.VarChar(180)
+  targetSection    String     @default("blogs") @db.VarChar(32)
+  summary          String     @db.VarChar(400)
+  content          String
+  coverImageUrl    String?    @db.VarChar(500)
+  status           PostStatus @default(DRAFT)
+  authorUserId     String
+  reviewedByUserId String?
+  reviewNote       String?    @db.VarChar(500)
+  publishedAt      DateTime?
+  isDeleted        Boolean    @default(false)
+  deletedAt        DateTime?
+  deletedByUserId  String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  author     User  @relation("PostAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("PostReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  deletedBy  User? @relation("PostDeleter", fields: [deletedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, isDeleted, targetSection])
+  @@index([authorUserId, isDeleted])
 }

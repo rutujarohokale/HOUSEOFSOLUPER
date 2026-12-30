@@ -1,8 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Trophy } from 'lucide-react';
 import { INITIATIVES_DATA } from './data/homeData';
+import { useSiteContent } from '../../context/siteContentState';
 
 export const InitiativesSection = ({ theme }) => {
+  const cms = useSiteContent();
+  const sectionData = cms?.siteContent?.initiatives;
+  const items = Array.isArray(sectionData?.items) && sectionData.items.length > 0
+    ? sectionData.items
+    : INITIATIVES_DATA;
+  const eyebrow = sectionData?.eyebrow || '// OUR ACTIONS IN MOTION';
+  const heading = sectionData?.title || 'Active Initiatives';
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -44,10 +52,10 @@ export const InitiativesSection = ({ theme }) => {
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
           <div>
             <span className={`text-xs font-mono font-bold tracking-widest uppercase ${theme === 'bot' ? 'text-green-500' : 'text-amber-500'}`}>
-              // OUR ACTIONS IN MOTION
+              {eyebrow}
             </span>
             <h2 className={`text-4xl font-extrabold mt-2 ${theme === 'bot' ? 'text-white font-mono' : (theme === 'light' ? 'text-slate-900' : 'text-white')}`}>
-              Active Initiatives
+              {heading}
             </h2>
           </div>
 
@@ -82,7 +90,7 @@ export const InitiativesSection = ({ theme }) => {
           className="flex gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-6"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          {INITIATIVES_DATA.map((item) => (
+          {items.map((item) => (
             <div
               key={item.id}
               className={`w-[290px] sm:w-[350px] flex-shrink-0 snap-start border backdrop-blur-md rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:scale-[1.01] ${theme === 'bot'

@@ -355,11 +355,22 @@ let prisma;
 let server;
 let baseUrl;
 
+const SUPER_PASS = 'Super!StrongPass99';
 const ADMIN_PASS = 'Admin!StrongPass99';
 const MEMBER_PASS = 'Member!StrongPass99';
 
 before(async () => {
   prisma = createMockPrisma();
+
+  await prisma.user.create({
+    data: {
+      username: 'root_superadmin',
+      displayName: 'Root Superadmin',
+      passwordHash: await hashPassword(SUPER_PASS),
+      role: 'SUPERADMIN',
+      isActive: true,
+    },
+  });
 
   await prisma.user.create({
     data: {
@@ -641,10 +652,27 @@ test('ADMIN manages users & escalations, hides audit metadata from API, and reco
   const newPassLogin = await loginAs(baseUrl, 'new_dev.01', 'ResetDev!Password456');
   assert.equal(newPassLogin.res.status, 200);
 
-  // Create second admin and demote -> verify USER_ROLE_CHANGED audit log
-  const createSecondAdminRes = await fetch(`${baseUrl}/api/admin/users`, {
+  // ADMIN cannot allot ADMIN or SUPERADMIN positions (403)
+  const forbiddenAdminCreate = await fetch(`${baseUrl}/api/admin/users`, {
     method: 'POST',
     headers: { Cookie: cookiePair, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'second_admin',
+      displayName: 'Second Admin',
+      password: 'SecondAdmin!Pass99',
+      role: 'ADMIN',
+    }),
+  });
+  assert.equal(forbiddenAdminCreate.status, 403);
+
+  // SUPERADMIN allots second ADMIN and demotes -> verify USER_ROLE_CHANGED audit log
+  const superLogin = await loginAs(baseUrl, 'root_superadmin', SUPER_PASS);
+  assert.equal(superLogin.res.status, 200);
+  const superCookie = extractCookiePair(superLogin.res).cookiePair;
+
+  const createSecondAdminRes = await fetch(`${baseUrl}/api/admin/users`, {
+    method: 'POST',
+    headers: { Cookie: superCookie, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: 'second_admin',
       displayName: 'Second Admin',
@@ -657,7 +685,7 @@ test('ADMIN manages users & escalations, hides audit metadata from API, and reco
 
   const demoteSecond = await fetch(`${baseUrl}/api/admin/users/${secondAdmin.id}`, {
     method: 'PATCH',
-    headers: { Cookie: cookiePair, 'Content-Type': 'application/json' },
+    headers: { Cookie: superCookie, 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'MEMBER', displayName: 'Former Admin' }),
   });
   assert.equal(demoteSecond.status, 200);

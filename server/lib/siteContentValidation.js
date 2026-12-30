@@ -1,0 +1,249 @@
+import { z } from 'zod';
+import { detectImageMimeType, isValidHttpOrHttpsUrl } from './profileValidation.js';
+
+const CONTROL_CHAR_REGEX = /\p{Cc}/u;
+const SAFE_STATIC_IMAGE_REGEX = /^\/images\/[a-zA-Z0-9._-]+$/;
+const SITE_MEDIA_URL_REGEX = /^\/api\/site\/media\/[a-zA-Z0-9_-]{4,64}(?:\?.*)?$/;
+
+export const MAX_SITE_MEDIA_BYTES = 1024 * 1024; // 1 MB
+
+export const SITE_SECTION_META = {
+  hero: { title: 'Hero Banner & Headline' },
+  notices: { title: 'Broadcast Feeds' },
+  notes: { title: "Solupers' Notes & Center Ring Sticker" },
+  initiatives: { title: 'Active Initiatives' },
+  mission: { title: 'Our Mission Cards' },
+};
+
+export const SITE_SECTION_KEYS = Object.keys(SITE_SECTION_META);
+export const BLOG_SECTIONS = ['blogs', 'studio', 'tracks', 'community'];
+export const BLOG_STATUSES = ['DRAFT', 'SUBMITTED', 'PUBLISHED', 'REJECTED'];
+
+export function isValidSiteImageUrl(rawValue) {
+  if (typeof rawValue !== 'string') return false;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return false;
+  if (SAFE_STATIC_IMAGE_REGEX.test(trimmed)) return true;
+  if (SITE_MEDIA_URL_REGEX.test(trimmed)) return true;
+  return isValidHttpOrHttpsUrl(trimmed);
+}
+
+function safeText(label, minLen, maxLen, { allowNewlines = false } = {}) {
+  return z
+    .string()
+    .transform((v) => v.trim())
+    .refine((v) => v.length >= minLen && v.length <= maxLen, {
+      message: `${label} must be between ${minLen} and ${maxLen} characters.`,
+    })
+    .refine(
+      (v) => {
+        const cleaned = allowNewlines ? v.replace(/[\r\n\t]/g, '') : v;
+        return !CONTROL_CHAR_REGEX.test(cleaned);
+      },
+      { message: `${label} contains invalid control characters.` },
+    );
+}
+
+const imageRefSchema = z
+  .string()
+  .transform((v) => v.trim())
+  .refine((v) => isValidSiteImageUrl(v), {
+    message: 'Image must be an uploaded media URL, /images/... asset, or http(s) URL.',
+  });
+
+const heroDataSchema = z
+  .object({
+    line1: safeText('Hero line 1', 1, 60).optional(),
+    line2: safeText('Hero line 2', 1, 60).optional(),
+    subtitle: safeText('Hero subtitle', 1, 400, { allowNewlines: true }).optional(),
+    primaryCtaLabel: safeText('Primary button label', 1, 60).optional(),
+    secondaryCtaLabel: safeText('Secondary button label', 1, 60).optional(),
+  })
+  .strict();
+
+const noticeItemSchema = z
+  .object({
+    id: z.union([z.number().int().positive(), safeText('Notice ID', 1, 40)]),
+    title: safeText('Notice title', 1, 140),
+    desc: safeText('Notice description', 1, 400, { allowNewlines: true }),
+    date: safeText('Notice date', 1, 40),
+    type: safeText('Notice type', 1, 32),
+    image: imageRefSchema.optional(),
+  })
+  .strict();
+
+const noticesDataSchema = z
+  .object({
+    primaryTitle: safeText('Primary feed title', 1, 80).optional(),
+    secondaryTitle: safeText('Secondary feed title', 1, 80).optional(),
+    items: z.array(noticeItemSchema).max(20).optional(),
+    secondaryItems: z.array(noticeItemSchema).max(20).optional(),
+  })
+  .strict();
+
+const noteCardSchema = z
+  .object({
+    id: z.union([z.number().int().positive(), safeText('Note ID', 1, 40)]).optional(),
+    name: safeText('Author name', 1, 80),
+    role: safeText('Author role', 1, 100),
+    image: imageRefSchema,
+    quote: safeText('Quote', 1, 400, { allowNewlines: true }),
+  })
+  .strict();
+
+const notesDataSchema = z
+  .object({
+    centerStickerUrl: imageRefSchema.optional(),
+    cards: z.array(noteCardSchema).min(1).max(16).optional(),
+  })
+  .strict();
+
+const initiativeItemSchema = z
+  .object({
+    id: z.union([z.number().int().positive(), safeText('Initiative ID', 1, 40)]),
+    title: safeText('Initiative title', 1, 100),
+    category: safeText('Category', 1, 48),
+    desc: safeText('Description', 1, 400, { allowNewlines: true }),
+    image: imageRefSchema,
+    achievement: safeText('Achievement label', 1, 80),
+  })
+  .strict();
+
+const initiativesDataSchema = z
+  .object({
+    eyebrow: safeText('Eyebrow', 1, 80).optional(),
+    title: safeText('Section title', 1, 100).optional(),
+    items: z.array(initiativeItemSchema).max(20).optional(),
+  })
+  .strict();
+
+const missionCardSchema = z
+  .object({
+    id: z.union([z.number().int().positive(), safeText('Mission ID', 1, 40)]).optional(),
+    title: safeText('Goal title', 1, 120),
+    desc: safeText('Goal description', 1, 600, { allowNewlines: true }),
+    image: imageRefSchema,
+    iconName: safeText('Icon name', 1, 40).optional(),
+  })
+  .strict();
+
+const missionDataSchema = z
+  .object({
+    eyebrow: safeText('Eyebrow', 1, 80).optional(),
+    title: safeText('Section title', 1, 100).optional(),
+    cards: z.array(missionCardSchema).max(12).optional(),
+  })
+  .strict();
+
+const SECTION_DATA_SCHEMAS = {
+  hero: heroDataSchema,
+  notices: noticesDataSchema,
+  notes: notesDataSchema,
+  initiatives: initiativesDataSchema,
+  mission: missionDataSchema,
+};
+
+export function validateSectionUpdate(sectionKey, body) {
+  if (!SITE_SECTION_KEYS.includes(sectionKey)) {
+    return { valid: false, error: `Unknown section "${sectionKey}".` };
+  }
+
+  const outer = z
+    .object({
+      title: safeText('Section title', 1, 120).optional(),
+      summary: safeText('Change summary', 1, 240).optional(),
+      baselineData: z.record(z.string(), z.unknown()).optional(),
+      data: z.record(z.string(), z.unknown()),
+    })
+    .strict()
+    .safeParse(body);
+
+  if (!outer.success) {
+    return {
+      valid: false,
+      error: outer.error.issues?.[0]?.message || 'Invalid site content payload.',
+    };
+  }
+
+  const dataSchema = SECTION_DATA_SCHEMAS[sectionKey];
+  const dataParsed = dataSchema.safeParse(outer.data.data);
+  if (!dataParsed.success) {
+    return {
+      valid: false,
+      error: dataParsed.error.issues?.[0]?.message || `Invalid data for section "${sectionKey}".`,
+    };
+  }
+
+  return {
+    valid: true,
+    title: outer.data.title || SITE_SECTION_META[sectionKey].title,
+    summary: outer.data.summary || `Updated ${SITE_SECTION_META[sectionKey].title}`,
+    baselineData: outer.data.baselineData || null,
+    data: dataParsed.data,
+  };
+}
+
+export const createBlogPostSchema = z
+  .object({
+    title: safeText('Post title', 3, 160),
+    targetSection: z.enum(BLOG_SECTIONS).default('blogs'),
+    summary: safeText('Summary', 5, 400, { allowNewlines: true }),
+    content: safeText('Content', 10, 20000, { allowNewlines: true }),
+    coverImageUrl: z
+      .union([z.literal(''), imageRefSchema])
+      .optional()
+      .transform((val) => (val ? val : null)),
+    status: z.enum(['DRAFT', 'SUBMITTED', 'PUBLISHED']).default('DRAFT'),
+  })
+  .strict();
+
+export const updateBlogPostSchema = z
+  .object({
+    title: safeText('Post title', 3, 160).optional(),
+    targetSection: z.enum(BLOG_SECTIONS).optional(),
+    summary: safeText('Summary', 5, 400, { allowNewlines: true }).optional(),
+    content: safeText('Content', 10, 20000, { allowNewlines: true }).optional(),
+    coverImageUrl: z
+      .union([z.literal(''), z.null(), imageRefSchema])
+      .optional()
+      .transform((val) => (val === undefined ? undefined : val || null)),
+    status: z.enum(['DRAFT', 'SUBMITTED', 'PUBLISHED']).optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'At least one field must be provided.',
+  });
+
+export const moderateBlogPostSchema = z
+  .object({
+    status: z.enum(['DRAFT', 'SUBMITTED', 'PUBLISHED', 'REJECTED']),
+    reviewNote: safeText('Review note', 0, 500, { allowNewlines: true }).optional(),
+  })
+  .strict();
+
+export function makePostSlug(title) {
+  const base = String(title || 'soluper-post')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 110);
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return `${base || 'post'}-${suffix}`;
+}
+
+export function validateMediaUpload(buffer, rawFilename) {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return { valid: false, error: 'Image file payload is required.' };
+  }
+  if (buffer.length > MAX_SITE_MEDIA_BYTES) {
+    return { valid: false, error: 'Image file exceeds 1 MB limit.' };
+  }
+  const mimeType = detectImageMimeType(buffer);
+  if (!mimeType) {
+    return { valid: false, error: 'Image must be a valid JPEG, PNG, or WebP file.' };
+  }
+  const safeName = String(rawFilename || 'upload')
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 120);
+  return { valid: true, mimeType, filename: safeName || 'upload' };
+}

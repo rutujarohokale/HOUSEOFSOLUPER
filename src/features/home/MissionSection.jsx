@@ -1,12 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Atom } from 'lucide-react';
+import { Atom, Cpu, Globe, Sparkles } from 'lucide-react';
 import { MISSION_CARDS } from './data/homeData';
+import { useSiteContent } from '../../context/siteContentState';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const MISSION_ICON_MAP = {
+  Globe,
+  Sparkles,
+  Cpu,
+  Atom,
+};
+
 export const MissionSection = ({ theme }) => {
+  const cms = useSiteContent();
+  const missionData = cms?.siteContent?.mission;
+  const missionCards = Array.isArray(missionData?.cards) && missionData.cards.length > 0
+    ? missionData.cards.map((card, idx) => ({
+        ...card,
+        icon: card.icon || MISSION_ICON_MAP[card.iconName] || MISSION_CARDS[idx]?.icon || Globe,
+      }))
+    : MISSION_CARDS;
+  const missionEyebrow = missionData?.eyebrow || 'Our Core Philosophy';
+  const missionTitle = missionData?.title || 'Our Mission, Together';
   const sectionRef = useRef(null);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
 
@@ -77,16 +95,16 @@ export const MissionSection = ({ theme }) => {
         <div className="max-w-3xl mx-auto text-center mb-8 sm:mb-10">
           <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${theme === 'bot' ? 'bg-green-950/40 text-green-500 border border-green-800' : 'bg-amber-100 text-amber-600 border border-amber-200'
             }`}>
-            <Atom className="w-3.5 h-3.5 animate-spin" /> Our Core Philosophy
+            <Atom className="w-3.5 h-3.5 animate-spin" /> {missionEyebrow}
           </div>
           <h2 className={`text-2xl sm:text-3xl font-black tracking-tight ${theme === 'bot' ? 'text-green-500 font-mono' : 'text-[#910000]'
             }`}>
-            Our Mission, Together
+            {missionTitle}
           </h2>
         </div>
 
         <div className="max-w-3xl mx-auto flex flex-col gap-6">
-          {MISSION_CARDS.map((card, idx) => {
+          {missionCards.map((card, idx) => {
             const Icon = card.icon;
             return (
               <div
@@ -132,17 +150,17 @@ export const MissionSection = ({ theme }) => {
       <div className="absolute top-12 left-1/2 -translate-x-1/2 text-center max-w-3xl px-6 pointer-events-none w-full z-30">
         <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${theme === 'bot' ? 'bg-green-950/40 text-green-500 border border-green-800' : 'bg-amber-100 text-amber-600 border border-amber-200'
           }`}>
-          <Atom className="w-3.5 h-3.5 animate-spin" /> Our Core Philosophy
+          <Atom className="w-3.5 h-3.5 animate-spin" /> {missionEyebrow}
         </div>
         <h2 className={`text-3xl lg:text-4xl font-black tracking-tight ${theme === 'bot' ? 'text-green-500 font-mono' : 'text-[#910000]'
           }`}>
-          Our Mission, Together
+          {missionTitle}
         </h2>
       </div>
 
       {/* Card Reveal Showcase Box */}
       <div className="max-w-6xl mx-auto px-6 w-full h-[60vh] min-h-[480px] lg:h-[45vh] relative flex items-center justify-center mt-20 overflow-visible">
-        {MISSION_CARDS.map((card, idx) => {
+        {missionCards.map((card, idx) => {
           const isEven = idx % 2 === 0;
           const Icon = card.icon;
 

@@ -8,6 +8,7 @@ import {
   Menu,
 } from 'lucide-react';
 import { WORKSPACE_NAV_MENUS, WORKSPACE_SECTIONS } from './data/workspaceData';
+import { useSiteContent } from '../../context/siteContentState';
 
 export const WorkspaceContentPage = ({
   sectionId,
@@ -16,6 +17,11 @@ export const WorkspaceContentPage = ({
   onNavigate,
 }) => {
   const config = WORKSPACE_SECTIONS[sectionId] || WORKSPACE_SECTIONS.blogs;
+  const cms = useSiteContent();
+  const [expandedPostId, setExpandedPostId] = useState(null);
+  const publishedPosts = (cms?.publicPosts || []).filter(
+    (post) => post.status === 'PUBLISHED' && !post.isDeleted && post.targetSection === sectionId,
+  );
 
   const [openDropdown, setOpenDropdown] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -339,8 +345,101 @@ export const WorkspaceContentPage = ({
         )}
       </header>
 
-      {/* Full Blank Clean Page with Black Ink Message */}
+      {/* Full Blank Clean Page with Live Published Community Content or Clean Coming Soon */}
       <section className="flex-1 flex items-center justify-center px-4 sm:px-6 py-16">
+        {publishedPosts.length > 0 ? (
+          <div className="w-full max-w-4xl space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b pb-4 border-current/15">
+              <div>
+                <h1
+                  className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+                    isBot ? 'text-green-400 font-mono' : isLight ? 'text-black' : 'text-white'
+                  }`}
+                >
+                  {config.title.replace(' — Coming Soon', '')}
+                </h1>
+                <p
+                  className={`text-xs sm:text-sm mt-1 ${
+                    isBot ? 'text-green-700 font-mono' : isLight ? 'text-neutral-600' : 'text-zinc-400'
+                  }`}
+                >
+                  Live dispatches shared by Soluper engineers &amp; approved by club leads.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/about')}
+                className={`text-xs font-bold underline underline-offset-4 self-start sm:self-auto ${
+                  isBot ? 'text-green-400' : 'text-[#910000]'
+                }`}
+              >
+                Visit Solupers Portfolio
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6">
+              {publishedPosts.map((post) => {
+                const isExpanded = expandedPostId === post.id;
+                return (
+                  <article
+                    key={post.id}
+                    className={`border p-6 transition-colors ${
+                      isBot
+                        ? 'border-green-900 bg-black text-green-400 font-mono rounded-none'
+                        : isLight
+                          ? 'border-neutral-200 bg-white text-black rounded-2xl'
+                          : 'border-zinc-800 bg-zinc-950 text-white rounded-2xl'
+                    }`}
+                  >
+                    {post.coverImageUrl && (
+                      <img
+                        src={post.coverImageUrl}
+                        alt={post.title}
+                        className="w-full max-h-64 object-cover rounded-xl mb-4 border border-current/10"
+                      />
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider opacity-70 mb-2">
+                      <span>
+                        By {post.author?.displayName || post.author?.username || 'Soluper'}
+                      </span>
+                      <span>
+                        {post.publishedAt
+                          ? new Date(post.publishedAt).toLocaleDateString()
+                          : ''}
+                      </span>
+                    </div>
+                    <h2 className="text-xl font-bold mb-2">{post.title}</h2>
+                    <p
+                      className={`text-sm leading-relaxed mb-3 ${
+                        isBot ? 'text-green-600' : isLight ? 'text-neutral-700' : 'text-zinc-300'
+                      }`}
+                    >
+                      {post.summary}
+                    </p>
+                    {isExpanded && (
+                      <div
+                        className={`text-sm leading-relaxed whitespace-pre-line pt-3 border-t border-current/15 mb-3 ${
+                          isBot ? 'text-green-500' : isLight ? 'text-neutral-800' : 'text-zinc-200'
+                        }`}
+                      >
+                        {post.content}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setExpandedPostId(isExpanded ? null : post.id)}
+                      className={`text-xs font-bold uppercase tracking-wider ${
+                        isBot ? 'text-green-400' : 'text-[#910000]'
+                      }`}
+                    >
+                      {isExpanded ? 'Show Less' : 'Read Full Post'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
         <div className="w-full max-w-2xl text-center space-y-4">
           <h1
             className={`text-2xl sm:text-4xl font-bold tracking-tight ${
@@ -376,6 +475,7 @@ export const WorkspaceContentPage = ({
             .
           </p>
         </div>
+        )}
       </section>
     </div>
   );

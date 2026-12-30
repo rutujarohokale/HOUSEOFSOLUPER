@@ -21,6 +21,7 @@ import { fetchTeamProfileById } from './api/team';
 import { PortalGuard } from './features/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/authState';
+import { SiteContentProvider } from './context/SiteContentContext';
 import { TeamProvider } from './context/TeamContext';
 import { useTeam } from './context/teamState';
 
@@ -34,6 +35,7 @@ const CollaborationsPage = lazy(() => import('./features/collaborations/Collabor
 const LoginPage = lazy(() => import('./features/auth/LoginPage'));
 const MemberDashboard = lazy(() => import('./features/auth/MemberDashboard'));
 const AdminDashboard = lazy(() => import('./features/auth/AdminDashboard'));
+const SuperAdminDashboard = lazy(() => import('./features/auth/SuperAdminDashboard'));
 
 const RouteFallback = ({ theme }) => (
   <div className="min-h-[60vh] pt-28 flex items-center justify-center">
@@ -66,9 +68,10 @@ const PAGE_PATH_MAP = {
   login: '/login',
   member: '/member',
   admin: '/admin',
+  superadmin: '/superadmin',
 };
 
-const PORTAL_PATHS = new Set(['/login', '/member', '/admin']);
+const PORTAL_PATHS = new Set(['/login', '/member', '/admin', '/superadmin']);
 const WORKSPACE_PATHS = new Set(['/', '/studio', '/joining-portal', '/community', '/signin']);
 
 const SoluperProfileRoute = ({ theme, onBack }) => {
@@ -295,6 +298,14 @@ function AppShell({ skipLoadingScreen = false }) {
                   </PortalGuard>
                 }
               />
+              <Route
+                path="/superadmin"
+                element={
+                  <PortalGuard requiredRole="SUPERADMIN" theme={theme}>
+                    <SuperAdminDashboard theme={theme} />
+                  </PortalGuard>
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
@@ -312,7 +323,9 @@ export default function App({ skipLoadingScreen = false }) {
   return (
     <AuthProvider>
       <TeamProvider>
-        <AppShell skipLoadingScreen={skipLoadingScreen} />
+        <SiteContentProvider>
+          <AppShell skipLoadingScreen={skipLoadingScreen} />
+        </SiteContentProvider>
       </TeamProvider>
     </AuthProvider>
   );

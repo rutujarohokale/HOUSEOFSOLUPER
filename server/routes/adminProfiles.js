@@ -25,7 +25,7 @@ export function createAdminProfilesRouter({
 } = {}) {
   const router = express.Router();
 
-  router.use(requireAuth, requireRole('ADMIN'));
+  router.use(requireAuth, requireRole('ADMIN', 'SUPERADMIN'));
 
   router.get('/', async (_req, res) => {
     const records = await prisma.soluperProfile.findMany({
@@ -99,8 +99,27 @@ export function createAdminProfilesRouter({
         await tx.auditLog.create({
           data: {
             actorUserId: req.user.id,
+            actorRole: req.user.role,
             action: 'ADMIN_PROFILE_UPDATED',
             targetUserId: saved.userId ?? target.userId ?? null,
+            entityType: 'SOLUPER_PROFILE',
+            entityId: String(profileId),
+            beforeState: {
+              userId: target.userId ?? null,
+              role: target.role,
+              roleGroup: target.roleGroup ?? null,
+              category: target.category,
+              status: target.status,
+              featured: target.featured,
+            },
+            afterState: {
+              userId: saved.userId ?? null,
+              role: saved.role,
+              roleGroup: saved.roleGroup ?? null,
+              category: saved.category,
+              status: saved.status,
+              featured: saved.featured,
+            },
             metadata: {
               profileId,
               fields: Object.keys(updates),

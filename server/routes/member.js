@@ -13,7 +13,7 @@ export function createMemberRouter({
 } = {}) {
   const router = express.Router();
 
-  router.use(requireAuth, requireRole('ADMIN', 'MEMBER'));
+  router.use(requireAuth, requireRole('SUPERADMIN', 'ADMIN', 'MEMBER'));
 
   router.get('/dashboard', async (req, res) => {
     const [myEscalations, domainsOverview] = await Promise.all([

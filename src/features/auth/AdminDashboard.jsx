@@ -17,7 +17,9 @@ import {
   updateAdminUser,
 } from '../../api/auth';
 import { useAuth } from '../../context/authState';
+import AdminPostsModerationPanel from './AdminPostsModerationPanel';
 import AdminProfilesPanel from './AdminProfilesPanel';
+import SiteContentEditor from './SiteContentEditor';
 
 const ESCALATION_STATUSES = [
   'Queued for Mentor Review',
@@ -129,23 +131,6 @@ export default function AdminDashboard({ theme = 'dark' }) {
         return;
       }
       setError(err.message || 'Unable to update user status.');
-    }
-  };
-
-  const handleToggleRole = async (target) => {
-    setError('');
-    setActionMsg('');
-    const nextRole = target.role === 'ADMIN' ? 'MEMBER' : 'ADMIN';
-    try {
-      await updateAdminUser(target.id, { role: nextRole });
-      setActionMsg(`Updated "@${target.username}" role to ${nextRole}.`);
-      await loadAdminData();
-    } catch (err) {
-      if (err.status === 401) {
-        await refreshSession(err.code === 'ADMIN_IDLE_TIMEOUT' ? err.message : undefined);
-        return;
-      }
-      setError(err.message || 'Unable to update user role.');
     }
   };
 
@@ -359,16 +344,19 @@ export default function AdminDashboard({ theme = 'dark' }) {
 
                 <div>
                   <label className={`block text-[11px] uppercase tracking-wider mb-1 ${mutedText}`}>
-                    Role
+                    Role (Member Allotment Only)
                   </label>
                   <select
+                    aria-label="Provision account role"
                     className={`w-full px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
-                    value={newUser.role}
-                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
+                    value="MEMBER"
+                    onChange={() => setNewUser((p) => ({ ...p, role: 'MEMBER' }))}
                   >
                     <option value="MEMBER">MEMBER</option>
-                    <option value="ADMIN">ADMIN</option>
                   </select>
+                  <p className={`text-[10px] mt-1 ${mutedText}`}>
+                    Admins can allot &amp; manage MEMBER access only. Superadmin manages Admin/Superadmin roles.
+                  </p>
                 </div>
 
                 <button
@@ -416,25 +404,20 @@ export default function AdminDashboard({ theme = 'dark' }) {
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleToggleRole(account)}
-                            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-amber-500/40 text-amber-500 rounded-lg hover:bg-amber-500/10"
-                          >
-                            {account.role === 'ADMIN' ? 'Demote' : 'Make Admin'}
-                          </button>
-                          <button
-                            type="button"
+                            disabled={account.role !== 'MEMBER'}
                             onClick={() => handleToggleActive(account)}
-                            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg hover:bg-slate-500/10"
+                            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg hover:bg-slate-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             {account.isActive ? 'Disable' : 'Activate'}
                           </button>
                           <button
                             type="button"
+                            disabled={account.role !== 'MEMBER'}
                             onClick={() => {
                               setResetTargetId((prev) => (prev === account.id ? null : account.id));
                               setResetPasswordValue('');
                             }}
-                            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg hover:bg-slate-500/10 inline-flex items-center gap-1"
+                            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg hover:bg-slate-500/10 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <KeyRound className="w-3 h-3" />
                             Reset Password
@@ -470,6 +453,20 @@ export default function AdminDashboard({ theme = 'dark' }) {
                 </div>
               </div>
             </div>
+
+            <SiteContentEditor
+              theme={theme}
+              onSessionExpired={refreshSession}
+              onSuccess={setActionMsg}
+              onError={setError}
+            />
+
+            <AdminPostsModerationPanel
+              theme={theme}
+              onSessionExpired={refreshSession}
+              onSuccess={setActionMsg}
+              onError={setError}
+            />
 
             <AdminProfilesPanel
               users={users}

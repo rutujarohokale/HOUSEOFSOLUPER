@@ -121,7 +121,8 @@ export function AuthProvider({ children, adminIdleTimeoutMs: overrideIdleTimeout
   }, []);
 
   useEffect(() => {
-    if (user?.role !== 'ADMIN' || effectiveAdminIdleTimeoutMs <= 0) {
+    const isPrivilegedRole = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
+    if (!isPrivilegedRole || effectiveAdminIdleTimeoutMs <= 0) {
       return undefined;
     }
 
