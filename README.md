@@ -136,7 +136,7 @@ The seeded directory in [`prisma/solupersSeedData.js`](./prisma/solupersSeedData
 | **Soham Khose** | Jr. Soluper | AI/ML | [sohamkhose](https://github.com/sohamkhose) | [LinkedIn](https://www.linkedin.com/in/soham-khose-829235317/) |
 | **Vedant Gaikwad** | Jr. Soluper | AI & Data | [1vedu1go](https://github.com/1vedu1go) | [LinkedIn](https://www.linkedin.com/in/vedant-gaikwad-999a22381) |
 | **Vaishnavi Gavali** | Jr. Soluper | Design | [gavalivaishnavi12-code](https://github.com/gavalivaishnavi12-code) | [LinkedIn](https://www.linkedin.com/in/vaishnavi-gavali-a418a4385) |
-| **Manish Mahajan** | Jr. Soluper | AI/ML | [manish-war-mahajan](https://github.com/manish-war-mahajan) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |
+| **Manish Mahajan** | Jr. Soluper | AI/ML | [manish-war521](https://github.com/manish-war521) | [LinkedIn](https://www.linkedin.com/in/manish-mahajan-a1138a331) |
 
 ### Past Solupers Directory
 Includes **Sneha Jadhav** (*Ex-President*), **Tasnim Chaugule** (*Operational Lead*), **Vaibhav Gangurde** (*Project & Research Lead*), **Ragini Waghmare** (*Ex-President*), **Laxmi Doke** (*Full Stack Developer*), **Durva Shinde** (*DevOps Specialist*), and **Nikhil Mode** (*Former UI Designer*).
