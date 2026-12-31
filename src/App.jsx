@@ -36,6 +36,8 @@ const LoginPage = lazy(() => import('./features/auth/LoginPage'));
 const MemberDashboard = lazy(() => import('./features/auth/MemberDashboard'));
 const AdminDashboard = lazy(() => import('./features/auth/AdminDashboard'));
 const SuperAdminDashboard = lazy(() => import('./features/auth/SuperAdminDashboard'));
+const DiscussionPage = lazy(() => import('./features/auth/DiscussionPage'));
+const SettingsPage = lazy(() => import('./features/auth/SettingsPage'));
 
 const RouteFallback = ({ theme }) => (
   <div className="min-h-[60vh] pt-28 flex items-center justify-center">
@@ -69,9 +71,12 @@ const PAGE_PATH_MAP = {
   member: '/member',
   admin: '/admin',
   superadmin: '/superadmin',
+  discussion: '/discussion',
+  settings: '/settings',
 };
 
-const PORTAL_PATHS = new Set(['/login', '/member', '/admin', '/superadmin']);
+const PORTAL_PATHS = new Set(['/login', '/member', '/admin', '/superadmin', '/discussion', '/settings']);
+const BLANK_CANVAS_PORTAL_PATHS = new Set(['/discussion', '/settings']);
 const WORKSPACE_PATHS = new Set(['/', '/studio', '/joining-portal', '/community', '/signin']);
 
 const SoluperProfileRoute = ({ theme, onBack }) => {
@@ -207,6 +212,7 @@ function AppShell({ skipLoadingScreen = false }) {
 
   const isProfileRoute = location.pathname.startsWith('/team/');
   const isWorkspaceRoute = WORKSPACE_PATHS.has(location.pathname);
+  const isBlankPortalRoute = BLANK_CANVAS_PORTAL_PATHS.has(location.pathname);
   const isCollabsRoute = location.pathname === '/collabs';
   const showBackButton =
     !isProfileRoute &&
@@ -218,7 +224,7 @@ function AppShell({ skipLoadingScreen = false }) {
   return (
     <div className={`min-h-screen transition-colors duration-500 overflow-x-hidden ${theme === 'bot' ? 'bg-black selection:bg-green-500/30' : (theme === 'light' ? 'bg-slate-50 selection:bg-amber-500/30' : 'bg-slate-950 selection:bg-amber-500/30')}`}>
       <GlobalStyles theme={theme} />
-      {!isWorkspaceRoute && <Background3D theme={theme} />}
+      {!isWorkspaceRoute && !isBlankPortalRoute && <Background3D theme={theme} />}
       {loading && <LoadingScreen theme={theme} onComplete={handleLoadingComplete} toggleTheme={toggleTheme} />}
       {!loading && isWorkspaceRoute && (
         <WorkspaceShell
@@ -303,6 +309,22 @@ function AppShell({ skipLoadingScreen = false }) {
                 element={
                   <PortalGuard requiredRole="SUPERADMIN" theme={theme}>
                     <SuperAdminDashboard theme={theme} />
+                  </PortalGuard>
+                }
+              />
+              <Route
+                path="/discussion"
+                element={
+                  <PortalGuard allowedRoles={['SUPERADMIN', 'ADMIN', 'MEMBER']} theme={theme}>
+                    <DiscussionPage theme={theme} />
+                  </PortalGuard>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <PortalGuard allowedRoles={['SUPERADMIN', 'ADMIN', 'MEMBER']} theme={theme}>
+                    <SettingsPage theme={theme} />
                   </PortalGuard>
                 }
               />

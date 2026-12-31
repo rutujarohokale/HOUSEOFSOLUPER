@@ -12,6 +12,7 @@ import { createAdminDashboardRouter } from './routes/adminDashboard.js';
 import { createAdminProfilesRouter } from './routes/adminProfiles.js';
 import { createAdminUsersRouter } from './routes/adminUsers.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createDiscussionRouter } from './routes/discussion.js';
 import { createMemberRouter } from './routes/member.js';
 import {
   createMemberPhotoRouter,
@@ -144,6 +145,10 @@ export function createApp({
   app.use(
     '/api/mentorship',
     createMentorshipRouter({ prisma, requireAuth }),
+  );
+  app.use(
+    '/api',
+    createDiscussionRouter({ prisma, requireAuth, requireRole }),
   );
 
   app.use('/api', (_req, res) => {

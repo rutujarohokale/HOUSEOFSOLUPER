@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArchiveRestore,
   Crown,
@@ -58,11 +58,23 @@ export default function SuperAdminDashboard({ theme = 'dark' }) {
   const { user, logout, refreshSession, adminIdleTimeoutMs } = useAuth();
   const cms = useSiteContent();
   const navigate = useNavigate();
+  const location = useLocation();
   const { cardClass, subCardClass, inputClass, mutedText, primaryBtnClass } =
     getPortalThemeClasses(theme);
   const idleMinutes = Math.max(1, Math.round((adminIdleTimeoutMs || 20 * 60 * 1000) / 60_000));
 
-  const [activeTab, setActiveTab] = useState('roles');
+  const validTabKeys = new Set(SUPERADMIN_TABS.map((t) => t.key));
+  const requestedTab = new URLSearchParams(location.search).get('tab');
+  const [activeTab, setActiveTab] = useState(
+    requestedTab && validTabKeys.has(requestedTab) ? requestedTab : 'roles',
+  );
+
+  useEffect(() => {
+    const nextTab = new URLSearchParams(location.search).get('tab');
+    if (nextTab && SUPERADMIN_TABS.some((t) => t.key === nextTab)) {
+      setActiveTab(nextTab);
+    }
+  }, [location.search]);
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState([]);
   const [revisions, setRevisions] = useState([]);

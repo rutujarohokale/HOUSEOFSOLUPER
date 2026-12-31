@@ -14,7 +14,13 @@ export function getPortalPathForRole(role) {
 export function sanitizeReturnPath(candidate) {
   if (typeof candidate !== 'string') return null;
   if (!candidate.startsWith('/') || candidate.startsWith('//')) return null;
-  if (candidate === '/member' || candidate === '/admin' || candidate === '/superadmin') {
+  if (
+    candidate === '/member' ||
+    candidate === '/admin' ||
+    candidate === '/superadmin' ||
+    candidate === '/discussion' ||
+    candidate === '/settings'
+  ) {
     return candidate;
   }
   return null;

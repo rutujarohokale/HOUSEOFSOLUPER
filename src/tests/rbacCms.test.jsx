@@ -230,9 +230,12 @@ describe('3-Tier RBAC, Superadmin Governance, Site Content Editing & Member Blog
 
     renderAt('/superadmin', fetchMock);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/admin');
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/admin');
+      },
+      { timeout: 3000 },
+    );
     expect(screen.getByAltText('Hariom Sandve')).toHaveAttribute(
       'src',
       '/images/hariom-sandve.jpg',

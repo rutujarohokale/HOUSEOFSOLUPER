@@ -5,7 +5,7 @@ import { getPortalPathForRole, sanitizeReturnPath, useAuth } from '../../context
 /**
  * Client-side route guard for portal UX. Backend APIs remain the authoritative guard.
  */
-export function PortalGuard({ requiredRole, theme = 'dark', children }) {
+export function PortalGuard({ requiredRole, allowedRoles, theme = 'dark', children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -38,7 +38,13 @@ export function PortalGuard({ requiredRole, theme = 'dark', children }) {
     );
   }
 
-  if (user.role !== requiredRole) {
+  const permittedRoles = Array.isArray(allowedRoles) && allowedRoles.length > 0
+    ? allowedRoles
+    : requiredRole
+      ? [requiredRole]
+      : null;
+
+  if (permittedRoles && !permittedRoles.includes(user.role)) {
     return <Navigate to={getPortalPathForRole(user.role)} replace />;
   }
 

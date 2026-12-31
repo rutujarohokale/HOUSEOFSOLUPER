@@ -57,6 +57,13 @@ model User {
   revertedRevisions    SiteContentRevision[] @relation("RevisionReverter")
   uploadedMedia        SiteMedia[]           @relation("MediaUploader")
   deletedMedia         SiteMedia[]           @relation("MediaDeleter")
+  createdNotifications ClubNotification[]    @relation("NotificationAuthor")
+  notificationReads    UserNotificationRead[]
+  notificationSetting  UserNotificationSetting?
+  createdForms         ClubForm[]            @relation("FormAuthor")
+  formVisits           ClubFormVisit[]
+  formResponses        ClubFormResponse[]
+  discussionMessages   DiscussionMessage[]
 }
 
 model Session {
@@ -249,4 +256,115 @@ model BlogPost {
 
   @@index([status, isDeleted, targetSection])
   @@index([authorUserId, isDeleted])
+}
+
+model ClubNotification {
+  id              String    @id @default(cuid())
+  title           String    @db.VarChar(160)
+  message         String
+  priority        String    @default("INFO") @db.VarChar(24)
+  reminderAt      DateTime?
+  isActive        Boolean   @default(true)
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  createdBy User                   @relation("NotificationAuthor", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  reads     UserNotificationRead[]
+  form      ClubForm?
+
+  @@index([isActive, createdAt])
+  @@index([reminderAt])
+}
+
+model UserNotificationRead {
+  id             String   @id @default(cuid())
+  notificationId String
+  userId         String
+  readAt         DateTime @default(now())
+
+  notification ClubNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, userId])
+  @@index([userId])
+}
+
+model UserNotificationSetting {
+  userId            String   @id
+  remindersEnabled  Boolean  @default(true)
+  urgentOnly        Boolean  @default(false)
+  reminderLeadHours Int      @default(24)
+  digestMode        String   @default("realtime") @db.VarChar(24)
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ClubForm {
+  id                  String   @id @default(cuid())
+  notificationId      String   @unique
+  title               String   @db.VarChar(160)
+  description         String   @default("")
+  fields              Json     @default("[]")
+  googleFormActionUrl String?  @db.VarChar(500)
+  googleWebhookUrl    String?  @db.VarChar(500)
+  isClosed            Boolean  @default(false)
+  createdByUserId     String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  notification ClubNotification   @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  createdBy    User               @relation("FormAuthor", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  visits       ClubFormVisit[]
+  responses    ClubFormResponse[]
+
+  @@index([createdByUserId])
+}
+
+model ClubFormVisit {
+  id             String   @id @default(cuid())
+  formId         String
+  userId         String
+  firstVisitedAt DateTime @default(now())
+  lastVisitedAt  DateTime @default(now())
+  visitCount     Int      @default(1)
+
+  form ClubForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, userId])
+  @@index([formId])
+}
+
+model ClubFormResponse {
+  id             String   @id @default(cuid())
+  formId         String
+  userId         String
+  answers        Json
+  syncedToGoogle Boolean  @default(false)
+  googleSyncNote String?  @db.VarChar(240)
+  submittedAt    DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  form ClubForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, userId])
+  @@index([formId])
+}
+
+model DiscussionMessage {
+  id           String   @id @default(cuid())
+  authorUserId String
+  title        String   @db.VarChar(160)
+  body         String
+  category     String   @default("General") @db.VarChar(40)
+  isDeleted    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  author User @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  @@index([isDeleted, createdAt])
 }
