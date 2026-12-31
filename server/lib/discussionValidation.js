@@ -133,6 +133,31 @@ export const createDiscussionSchema = z
   })
   .strict();
 
+export const updateFormSchema = z
+  .object({
+    title: safeText('Form title', 2, 160).optional(),
+    description: z
+      .string()
+      .max(1000)
+      .transform((v) => v.trim())
+      .optional(),
+    fields: z.array(formFieldSchema).min(1).max(25).optional(),
+    googleFormActionUrl: z.string().max(500).optional(),
+    googleWebhookUrl: z.string().max(500).optional(),
+    isClosed: z.boolean().optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: 'At least one form field must be provided.',
+  });
+
+export const upsertCollaboratorSchema = z
+  .object({
+    userId: safeText('User ID', 1, 128),
+    accessRole: z.enum(['EDITOR', 'VIEWER']),
+  })
+  .strict();
+
 export function validateAndSanitizeAnswers(fields, rawAnswers) {
   if (!rawAnswers || typeof rawAnswers !== 'object' || Array.isArray(rawAnswers)) {
     return { valid: false, error: 'Answers object is required.' };

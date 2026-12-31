@@ -5,13 +5,13 @@ import {
   Bell,
   CheckCircle2,
   ClipboardList,
-  Download,
-  Eye,
+  Edit3,
   Lock,
   MessageSquare,
   Plus,
   Send,
   Settings,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import {
@@ -20,34 +20,34 @@ import {
   deleteDiscussion,
   deleteNotification,
   fetchDiscussions,
+  fetchFormAccess,
   fetchFormAnalytics,
   fetchNotificationsAndSettings,
   markNotificationRead,
   recordFormVisit,
-  setFormClosedStatus,
   submitFormResponse,
+  updateClubForm,
 } from '../../api/discussion';
 import { useAuth } from '../../context/authState';
+import FormAnalyticsSheetPanel from './FormAnalyticsSheetPanel';
+import FormBuilderFields from './FormBuilderFields';
+import {
+  buildBlankField,
+  mapFormToBuilderState,
+  serializeBuilderFields,
+} from './formBuilderHelpers';
+import FormShareAccessPanel from './FormShareAccessPanel';
 import { getPortalThemeClasses } from './portalStyles';
-
-const FIELD_TYPES = [
-  { value: 'short_text', label: 'Short Answer' },
-  { value: 'long_text', label: 'Paragraph' },
-  { value: 'multiple_choice', label: 'Multiple Choice' },
-  { value: 'checkboxes', label: 'Checkboxes' },
-  { value: 'dropdown', label: 'Dropdown' },
-];
 
 const DISCUSSION_CATEGORIES = ['General', 'Engineering', 'Events', 'Ideas', 'Announcements'];
 
-function buildBlankField(index = 1) {
+function buildInitialCreatorForm() {
   return {
-    id: `q_${Date.now()}_${index}`,
-    label: '',
-    type: 'short_text',
-    required: false,
-    optionsText: '',
-    googleEntryId: '',
+    title: '',
+    description: '',
+    googleFormUrl: '',
+    googleWebhookUrl: '',
+    fields: [buildBlankField(1)],
   };
 }
 
@@ -77,14 +77,23 @@ export default function DiscussionPage({ theme = 'dark' }) {
   const [error, setError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
 
-  // Active web form responder state
+  // Active native web form responder state
   const [openFormId, setOpenFormId] = useState(null);
   const [answersByForm, setAnswersByForm] = useState({});
   const [submittingForm, setSubmittingForm] = useState(false);
 
-  // Superadmin analytics state
+  // Analytics & Excel Split-Sheet (Owner, Editor, Viewer)
   const [analyticsByForm, setAnalyticsByForm] = useState({});
   const [openAnalyticsFormId, setOpenAnalyticsFormId] = useState(null);
+
+  // Owner Access Sharing (Owner ONLY)
+  const [accessByForm, setAccessByForm] = useState({});
+  const [openShareFormId, setOpenShareFormId] = useState(null);
+
+  // Form Editor (Owner & Editor)
+  const [editingFormId, setEditingFormId] = useState(null);
+  const [editFormState, setEditFormState] = useState(() => buildInitialCreatorForm());
+  const [savingFormEdit, setSavingFormEdit] = useState(false);
 
   // Superadmin notification & form creator state
   const [showCreator, setShowCreator] = useState(false);
@@ -93,11 +102,7 @@ export default function DiscussionPage({ theme = 'dark' }) {
   const [notifPriority, setNotifPriority] = useState('INFO');
   const [notifReminderAt, setNotifReminderAt] = useState('');
   const [attachForm, setAttachForm] = useState(false);
-  const [formTitle, setFormTitle] = useState('');
-  const [formDescription, setFormDescription] = useState('');
-  const [googleFormUrl, setGoogleFormUrl] = useState('');
-  const [googleWebhookUrl, setGoogleWebhookUrl] = useState('');
-  const [fields, setFields] = useState(() => [buildBlankField(1)]);
+  const [creatorFormState, setCreatorFormState] = useState(() => buildInitialCreatorForm());
   const [creatingNotif, setCreatingNotif] = useState(false);
 
   // Discussion composer state
@@ -210,9 +215,9 @@ export default function DiscussionPage({ theme = 'dark' }) {
       const syncMsg = res?.response?.syncedToGoogle
         ? ' (synced with connected Google Form)'
         : '';
-      setActionMsg(`Your response for "${form.title}" has been recorded${syncMsg}.`);
+      setActionMsg(`Your response for "${form.title}" has been saved${syncMsg}.`);
       await loadAll();
-      if (isSuperAdmin && openAnalyticsFormId === form.id) {
+      if (openAnalyticsFormId === form.id) {
         const analytics = await fetchFormAnalytics(form.id);
         setAnalyticsByForm((prev) => ({ ...prev, [form.id]: analytics }));
       }
@@ -223,8 +228,13 @@ export default function DiscussionPage({ theme = 'dark' }) {
     }
   };
 
+  const reloadAnalyticsForForm = async (formId) => {
+    const data = await fetchFormAnalytics(formId);
+    setAnalyticsByForm((prev) => ({ ...prev, [formId]: data }));
+    await loadAll();
+  };
+
   const handleToggleAnalytics = async (formId) => {
-    if (!isSuperAdmin) return;
     if (openAnalyticsFormId === formId) {
       setOpenAnalyticsFormId(null);
       return;
@@ -235,33 +245,62 @@ export default function DiscussionPage({ theme = 'dark' }) {
       setAnalyticsByForm((prev) => ({ ...prev, [formId]: data }));
       setOpenAnalyticsFormId(formId);
     } catch (err) {
-      await handleAuthOrError(err, 'Failed to load form analytics.');
+      await handleAuthOrError(err, 'Failed to load form visitors and replies.');
     }
   };
 
-  const handleDownloadCsv = (analytics) => {
-    if (!analytics?.form || !analytics?.responses) return;
-    const fFields = analytics.form.fields || [];
-    const header = ['Respondent Name', 'Username', 'Role', 'Submitted At', ...fFields.map((f) => f.label)];
-    const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = analytics.responses.map((r) => [
-      r.user?.displayName || '',
-      r.user?.username || '',
-      r.user?.role || '',
-      new Date(r.submittedAt).toISOString(),
-      ...fFields.map((f) => {
-        const val = r.answers?.[f.id];
-        return Array.isArray(val) ? val.join('; ') : val || '';
-      }),
-    ]);
-    const csv = [header, ...rows].map((row) => row.map(escape).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${analytics.form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-responses.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const reloadAccessForForm = async (formId) => {
+    const data = await fetchFormAccess(formId);
+    setAccessByForm((prev) => ({ ...prev, [formId]: data }));
+  };
+
+  const handleToggleShare = async (formId) => {
+    if (openShareFormId === formId) {
+      setOpenShareFormId(null);
+      return;
+    }
+    setError('');
+    try {
+      await reloadAccessForForm(formId);
+      setOpenShareFormId(formId);
+    } catch (err) {
+      await handleAuthOrError(err, 'Failed to load collaborator access.');
+    }
+  };
+
+  const handleStartEditForm = (form) => {
+    if (editingFormId === form.id) {
+      setEditingFormId(null);
+      return;
+    }
+    setEditFormState(mapFormToBuilderState(form));
+    setEditingFormId(form.id);
+  };
+
+  const handleSaveFormEdit = async (e, formId) => {
+    e.preventDefault();
+    setSavingFormEdit(true);
+    setError('');
+    setActionMsg('');
+    try {
+      await updateClubForm(formId, {
+        title: editFormState.title,
+        description: editFormState.description,
+        googleFormActionUrl: editFormState.googleFormUrl,
+        googleWebhookUrl: editFormState.googleWebhookUrl,
+        fields: serializeBuilderFields(editFormState.fields),
+      });
+      setEditingFormId(null);
+      setActionMsg('Form updated and linked Excel spreadsheet synced.');
+      await loadAll();
+      if (openAnalyticsFormId === formId) {
+        await reloadAnalyticsForForm(formId);
+      }
+    } catch (err) {
+      await handleAuthOrError(err, 'Failed to update form.');
+    } finally {
+      setSavingFormEdit(false);
+    }
   };
 
   const handleCreateNotification = async (e) => {
@@ -278,23 +317,11 @@ export default function DiscussionPage({ theme = 'dark' }) {
         ...(attachForm
           ? {
               form: {
-                title: formTitle,
-                description: formDescription,
-                googleFormActionUrl: googleFormUrl,
-                googleWebhookUrl,
-                fields: fields.map((f) => ({
-                  id: f.id,
-                  label: f.label,
-                  type: f.type,
-                  required: Boolean(f.required),
-                  options: ['multiple_choice', 'checkboxes', 'dropdown'].includes(f.type)
-                    ? f.optionsText
-                        .split(',')
-                        .map((o) => o.trim())
-                        .filter(Boolean)
-                    : [],
-                  googleEntryId: f.googleEntryId.trim(),
-                })),
+                title: creatorFormState.title,
+                description: creatorFormState.description,
+                googleFormActionUrl: creatorFormState.googleFormUrl,
+                googleWebhookUrl: creatorFormState.googleWebhookUrl,
+                fields: serializeBuilderFields(creatorFormState.fields),
               },
             }
           : {}),
@@ -306,13 +333,13 @@ export default function DiscussionPage({ theme = 'dark' }) {
       setNotifPriority('INFO');
       setNotifReminderAt('');
       setAttachForm(false);
-      setFormTitle('');
-      setFormDescription('');
-      setGoogleFormUrl('');
-      setGoogleWebhookUrl('');
-      setFields([buildBlankField(1)]);
+      setCreatorFormState(buildInitialCreatorForm());
       setShowCreator(false);
-      setActionMsg('Published notification to Members, Admins, and Superadmins.');
+      setActionMsg(
+        attachForm
+          ? 'Published notification & created linked backend Excel sheet for your form.'
+          : 'Published notification to Members, Admins, and Superadmins.',
+      );
       await loadAll();
     } catch (err) {
       await handleAuthOrError(err, 'Failed to publish notification.');
@@ -442,7 +469,7 @@ export default function DiscussionPage({ theme = 'dark' }) {
                       Superadmin Notification &amp; Form Studio
                     </h2>
                     <p className={`text-xs mt-0.5 ${mutedText}`}>
-                      Create notifications, reminders, and custom web forms (with optional direct Google Form sync).
+                      Form creators become the Owner with Editor/Viewer sharing and an automatic Excel (.xlsx) response sheet.
                     </p>
                   </div>
                   <button
@@ -503,14 +530,27 @@ export default function DiscussionPage({ theme = 'dark' }) {
                         />
                       </div>
                       <div>
-                        <label className={`block text-[11px] uppercase mb-1 ${mutedText}`}>
-                          Reminder Date/Time (Optional)
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className={`block text-[11px] uppercase ${mutedText}`}>
+                            Reminder Date/Time (Optional)
+                          </label>
+                          {notifReminderAt && (
+                            <button
+                              type="button"
+                              onClick={() => setNotifReminderAt('')}
+                              className="text-[10px] font-bold uppercase text-amber-500 hover:underline"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
                         <input
                           type="datetime-local"
                           value={notifReminderAt}
                           onChange={(e) => setNotifReminderAt(e.target.value)}
-                          className={`w-full px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
+                          className={`w-full px-3 py-2 text-xs border focus:outline-none ${
+                            theme === 'light' ? '' : '[color-scheme:dark]'
+                          } ${inputClass}`}
                         />
                       </div>
                     </div>
@@ -521,151 +561,18 @@ export default function DiscussionPage({ theme = 'dark' }) {
                         checked={attachForm}
                         onChange={(e) => setAttachForm(e.target.checked)}
                       />
-                      Attach Response Form (Native Web UI + Optional Google Form Link)
+                      Attach Response Form (Auto-creates Backend Excel Sheet + Optional Google Form Link)
                     </label>
 
                     {attachForm && (
-                      <div className={`p-4 border space-y-4 ${subCardClass}`}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <input
-                            type="text"
-                            required={attachForm}
-                            placeholder="Form Title"
-                            value={formTitle}
-                            onChange={(e) => setFormTitle(e.target.value)}
-                            className={`px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
-                          />
-                          <input
-                            type="text"
-                            placeholder="Form Description (optional)"
-                            value={formDescription}
-                            onChange={(e) => setFormDescription(e.target.value)}
-                            className={`px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
-                          />
-                          <input
-                            type="url"
-                            placeholder="Optional Google Form URL (https://docs.google.com/forms/d/e/.../viewform)"
-                            value={googleFormUrl}
-                            onChange={(e) => setGoogleFormUrl(e.target.value)}
-                            className={`px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
-                          />
-                          <input
-                            type="url"
-                            placeholder="Optional Google Apps Script Webhook URL (https://script.google.com/...)"
-                            value={googleWebhookUrl}
-                            onChange={(e) => setGoogleWebhookUrl(e.target.value)}
-                            className={`px-3 py-2 text-xs border focus:outline-none ${inputClass}`}
-                          />
-                        </div>
-
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold uppercase tracking-wider">
-                              Questions ({fields.length})
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setFields((prev) => [...prev, buildBlankField(prev.length + 1)])}
-                              className="px-2.5 py-1 text-[11px] font-bold uppercase border border-amber-500/40 text-amber-500 rounded-lg inline-flex items-center gap-1"
-                            >
-                              <Plus className="w-3 h-3" /> Add Question
-                            </button>
-                          </div>
-
-                          {fields.map((field, idx) => (
-                            <div key={field.id} className={`p-3 border space-y-2 ${cardClass}`}>
-                              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                <input
-                                  type="text"
-                                  required={attachForm}
-                                  placeholder={`Question ${idx + 1}`}
-                                  value={field.label}
-                                  onChange={(e) =>
-                                    setFields((prev) =>
-                                      prev.map((f, i) => (i === idx ? { ...f, label: e.target.value } : f)),
-                                    )
-                                  }
-                                  className={`sm:col-span-2 px-2.5 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                                />
-                                <select
-                                  aria-label={`Question ${idx + 1} type`}
-                                  value={field.type}
-                                  onChange={(e) =>
-                                    setFields((prev) =>
-                                      prev.map((f, i) => (i === idx ? { ...f, type: e.target.value } : f)),
-                                    )
-                                  }
-                                  className={`px-2.5 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                                >
-                                  {FIELD_TYPES.map((ft) => (
-                                    <option key={ft.value} value={ft.value}>
-                                      {ft.label}
-                                    </option>
-                                  ))}
-                                </select>
-                                <div className="flex items-center justify-between gap-2">
-                                  <label className="text-[11px] flex items-center gap-1">
-                                    <input
-                                      type="checkbox"
-                                      checked={field.required}
-                                      onChange={(e) =>
-                                        setFields((prev) =>
-                                          prev.map((f, i) =>
-                                            i === idx ? { ...f, required: e.target.checked } : f,
-                                          ),
-                                        )
-                                      }
-                                    />
-                                    Required
-                                  </label>
-                                  {fields.length > 1 && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setFields((prev) => prev.filter((_, i) => i !== idx))
-                                      }
-                                      className="p-1 text-red-400 hover:bg-red-500/10 rounded"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {['multiple_choice', 'checkboxes', 'dropdown'].includes(field.type) && (
-                                  <input
-                                    type="text"
-                                    placeholder="Comma-separated options (e.g. Yes, No, Maybe)"
-                                    value={field.optionsText}
-                                    onChange={(e) =>
-                                      setFields((prev) =>
-                                        prev.map((f, i) =>
-                                          i === idx ? { ...f, optionsText: e.target.value } : f,
-                                        ),
-                                      )
-                                    }
-                                    className={`px-2.5 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                                  />
-                                )}
-                                <input
-                                  type="text"
-                                  placeholder="Optional Google entry ID (e.g. entry.123456789)"
-                                  value={field.googleEntryId}
-                                  onChange={(e) =>
-                                    setFields((prev) =>
-                                      prev.map((f, i) =>
-                                        i === idx ? { ...f, googleEntryId: e.target.value } : f,
-                                      ),
-                                    )
-                                  }
-                                  className={`px-2.5 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      <FormBuilderFields
+                        state={creatorFormState}
+                        onChange={setCreatorFormState}
+                        cardClass={cardClass}
+                        subCardClass={subCardClass}
+                        inputClass={inputClass}
+                        required={attachForm}
+                      />
                     )}
 
                     <button
@@ -688,9 +595,27 @@ export default function DiscussionPage({ theme = 'dark' }) {
               <div className="space-y-4">
                 {notifications.map((notif) => {
                   const form = notif.form;
+                  const myAccess =
+                    form?.myAccessRole ??
+                    (form && isSuperAdmin && (!form.createdByUserId || form.createdByUserId === user?.id)
+                      ? 'OWNER'
+                      : null);
+                  const canViewAnalytics =
+                    Boolean(form?.canViewAnalytics) ||
+                    myAccess === 'OWNER' ||
+                    myAccess === 'EDITOR' ||
+                    myAccess === 'VIEWER';
+                  const canEditForm =
+                    Boolean(form?.canEditForm) || myAccess === 'OWNER' || myAccess === 'EDITOR';
+                  const canManageAccess = Boolean(form?.canManageAccess) || myAccess === 'OWNER';
+                  const isNotificationOwner =
+                    isSuperAdmin && (!notif.createdByUserId || notif.createdByUserId === user?.id);
+
                   const isFormOpen = form && openFormId === form.id;
                   const analytics = form && analyticsByForm[form.id];
                   const isAnalyticsOpen = form && openAnalyticsFormId === form.id;
+                  const isShareOpen = form && openShareFormId === form.id;
+                  const isEditingThisForm = form && editingFormId === form.id;
 
                   return (
                     <div key={notif.id} className={`p-5 border space-y-3 ${cardClass}`}>
@@ -700,6 +625,11 @@ export default function DiscussionPage({ theme = 'dark' }) {
                             <span className="text-[10px] font-bold uppercase px-2 py-0.5 border border-amber-500/40 text-amber-500 rounded-full">
                               {notif.priority}
                             </span>
+                            {myAccess && (
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 border border-emerald-500/40 text-emerald-400 rounded-full">
+                                {myAccess}
+                              </span>
+                            )}
                             {!notif.isRead && (
                               <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-amber-600 text-white rounded-full">
                                 New
@@ -715,6 +645,11 @@ export default function DiscussionPage({ theme = 'dark' }) {
                           <p className={`text-xs mt-1 whitespace-pre-line ${mutedText}`}>
                             {notif.message}
                           </p>
+                          {form?.createdBy && (
+                            <p className={`text-[11px] mt-1 ${mutedText}`}>
+                              Form Owner: {form.createdBy.displayName} (@{form.createdBy.username})
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
@@ -737,7 +672,25 @@ export default function DiscussionPage({ theme = 'dark' }) {
                               {form.myResponse ? 'Update Response' : 'Fill Web Form'}
                             </button>
                           )}
-                          {isSuperAdmin && form && (
+                          {form && canEditForm && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditForm(form)}
+                              className="px-3 py-1.5 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg hover:bg-slate-500/10 inline-flex items-center gap-1"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" /> Edit Form
+                            </button>
+                          )}
+                          {form && canManageAccess && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleShare(form.id)}
+                              className="px-3 py-1.5 text-[11px] font-bold uppercase border border-emerald-500/40 text-emerald-400 rounded-lg hover:bg-emerald-500/10 inline-flex items-center gap-1"
+                            >
+                              <Share2 className="w-3.5 h-3.5" /> Share Access
+                            </button>
+                          )}
+                          {form && canViewAnalytics && (
                             <button
                               type="button"
                               onClick={() => handleToggleAnalytics(form.id)}
@@ -746,7 +699,7 @@ export default function DiscussionPage({ theme = 'dark' }) {
                               <BarChart3 className="w-3.5 h-3.5" /> Visitors &amp; Replies
                             </button>
                           )}
-                          {isSuperAdmin && (
+                          {isNotificationOwner && (
                             <button
                               type="button"
                               onClick={() => deleteNotification(notif.id).then(loadAll)}
@@ -765,6 +718,55 @@ export default function DiscussionPage({ theme = 'dark' }) {
                           Response submitted on{' '}
                           {new Date(form.myResponse.submittedAt).toLocaleString()}
                         </div>
+                      )}
+
+                      {/* OWNER-ONLY Collaborator Share Panel (Editor / Viewer) */}
+                      {form && canManageAccess && isShareOpen && (
+                        <FormShareAccessPanel
+                          formId={form.id}
+                          accessState={accessByForm[form.id]}
+                          cardClass={cardClass}
+                          subCardClass={subCardClass}
+                          inputClass={inputClass}
+                          mutedText={mutedText}
+                          primaryBtnClass={primaryBtnClass}
+                          onUpdated={() => reloadAccessForForm(form.id)}
+                          onError={setError}
+                          onSuccess={setActionMsg}
+                        />
+                      )}
+
+                      {/* OWNER & EDITOR Form Editor */}
+                      {form && canEditForm && isEditingThisForm && (
+                        <form
+                          onSubmit={(e) => handleSaveFormEdit(e, form.id)}
+                          className="space-y-3"
+                        >
+                          <FormBuilderFields
+                            state={editFormState}
+                            onChange={setEditFormState}
+                            cardClass={cardClass}
+                            subCardClass={subCardClass}
+                            inputClass={inputClass}
+                            required
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              type="submit"
+                              disabled={savingFormEdit}
+                              className={`px-4 py-2 text-xs font-bold uppercase tracking-wider disabled:opacity-50 ${primaryBtnClass}`}
+                            >
+                              {savingFormEdit ? 'Saving Form...' : 'Save Form Changes'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingFormId(null)}
+                              className="px-4 py-2 text-xs font-bold uppercase border border-slate-500/40 rounded-xl"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
                       )}
 
                       {/* Native Soluper Web Form Interface (NO Google Forms UI exposed) */}
@@ -897,81 +899,19 @@ export default function DiscussionPage({ theme = 'dark' }) {
                         </form>
                       )}
 
-                      {/* SUPERADMIN ONLY: Visitors & Exact Replies Inspector */}
-                      {isSuperAdmin && isAnalyticsOpen && analytics && (
-                        <div className={`p-4 border space-y-4 ${subCardClass}`}>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs font-bold uppercase tracking-wider">
-                              Visitors ({analytics.visits.length}) · Responses ({analytics.responses.length})
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setFormClosedStatus(form.id, !analytics.form.isClosed)
-                                    .then(() => handleToggleAnalytics(form.id))
-                                    .then(loadAll)
-                                }
-                                className="px-2.5 py-1 text-[11px] font-bold uppercase border border-slate-500/40 rounded-lg"
-                              >
-                                {analytics.form.isClosed ? 'Reopen Form' : 'Close Form'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDownloadCsv(analytics)}
-                                className="px-2.5 py-1 text-[11px] font-bold uppercase border border-amber-500/40 text-amber-500 rounded-lg inline-flex items-center gap-1"
-                              >
-                                <Download className="w-3 h-3" /> Export CSV
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <div className={`text-[11px] font-bold uppercase ${mutedText}`}>
-                              Visited By
-                            </div>
-                            {analytics.visits.map((v) => (
-                              <div key={v.id} className="text-xs flex flex-wrap items-center justify-between gap-2 border-b border-current/10 pb-1">
-                                <span>
-                                  <Eye className="w-3 h-3 inline mr-1 text-amber-500" />
-                                  {v.user?.displayName} (@{v.user?.username} · {v.user?.role})
-                                </span>
-                                <span className={v.hasReplied ? 'text-emerald-400 font-semibold' : mutedText}>
-                                  {v.hasReplied ? 'Replied' : 'Visited only'} · {v.visitCount}x ·{' '}
-                                  {new Date(v.lastVisitedAt).toLocaleString()}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className={`text-[11px] font-bold uppercase ${mutedText}`}>
-                              Submitted Replies
-                            </div>
-                            {analytics.responses.map((r) => (
-                              <div key={r.id} className={`p-3 border space-y-1 ${cardClass}`}>
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                                  <span>
-                                    {r.user?.displayName} (@{r.user?.username} · {r.user?.role})
-                                  </span>
-                                  <span className={`text-[11px] font-normal ${mutedText}`}>
-                                    {new Date(r.submittedAt).toLocaleString()}
-                                    {r.syncedToGoogle ? ' · Synced to Google Form' : ''}
-                                  </span>
-                                </div>
-                                {(analytics.form.fields || []).map((f) => {
-                                  const ans = r.answers?.[f.id];
-                                  return (
-                                    <div key={f.id} className="text-xs">
-                                      <span className={mutedText}>{f.label}: </span>
-                                      <span>{Array.isArray(ans) ? ans.join(', ') : ans || '—'}</span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                      {/* OWNER, EDITOR, VIEWER: Visitors, Exact Replies & Linked Excel Split-Sheet */}
+                      {form && canViewAnalytics && isAnalyticsOpen && analytics && (
+                        <FormAnalyticsSheetPanel
+                          formId={form.id}
+                          analytics={analytics}
+                          canEditForm={canEditForm}
+                          cardClass={cardClass}
+                          subCardClass={subCardClass}
+                          mutedText={mutedText}
+                          onReload={() => reloadAnalyticsForForm(form.id)}
+                          onError={setError}
+                          onSuccess={setActionMsg}
+                        />
                       )}
                     </div>
                   );

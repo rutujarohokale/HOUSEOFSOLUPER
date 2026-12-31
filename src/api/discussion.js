@@ -1,4 +1,4 @@
-import { requestJson } from './client';
+import { parseErrorPayload, requestJson } from './client';
 
 export async function fetchNotificationsAndSettings() {
   return requestJson('/api/notifications', { method: 'GET' }, 'Failed to load notifications.');
@@ -60,11 +60,11 @@ export async function submitFormResponse(formId, answers) {
   );
 }
 
-export async function fetchFormAnalytics(formId) {
+export async function updateClubForm(formId, payload) {
   return requestJson(
-    `/api/forms/${encodeURIComponent(formId)}/analytics`,
-    { method: 'GET' },
-    'Failed to load form analytics.',
+    `/api/forms/${encodeURIComponent(formId)}`,
+    { method: 'PATCH', body: JSON.stringify(payload) },
+    'Failed to update form.',
   );
 }
 
@@ -74,6 +74,69 @@ export async function setFormClosedStatus(formId, isClosed) {
     { method: 'PATCH', body: JSON.stringify({ isClosed }) },
     'Failed to update form status.',
   );
+}
+
+export async function fetchFormAccess(formId) {
+  return requestJson(
+    `/api/forms/${encodeURIComponent(formId)}/access`,
+    { method: 'GET' },
+    'Failed to load collaborator access list.',
+  );
+}
+
+export async function upsertFormCollaborator(formId, userId, accessRole) {
+  return requestJson(
+    `/api/forms/${encodeURIComponent(formId)}/access`,
+    { method: 'PUT', body: JSON.stringify({ userId, accessRole }) },
+    'Failed to share form access.',
+  );
+}
+
+export async function revokeFormCollaborator(formId, targetUserId) {
+  return requestJson(
+    `/api/forms/${encodeURIComponent(formId)}/access/${encodeURIComponent(targetUserId)}`,
+    { method: 'DELETE' },
+    'Failed to remove collaborator access.',
+  );
+}
+
+export async function fetchFormAnalytics(formId) {
+  return requestJson(
+    `/api/forms/${encodeURIComponent(formId)}/analytics`,
+    { method: 'GET' },
+    'Failed to load form analytics.',
+  );
+}
+
+export async function downloadFormExcelSheet(formId, fallbackFilename = 'soluper-form-sheet.xlsx') {
+  const response = await fetch(`/api/forms/${encodeURIComponent(formId)}/sheet`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    const { message, code } = await parseErrorPayload(
+      response,
+      'Failed to download linked Excel spreadsheet.',
+    );
+    const error = new Error(message);
+    error.status = response.status;
+    if (code) error.code = code;
+    throw error;
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('content-disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : fallbackFilename;
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+  return filename;
 }
 
 export async function fetchDiscussions() {

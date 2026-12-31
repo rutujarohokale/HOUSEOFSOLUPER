@@ -210,4 +210,119 @@ describe('Avatar Dropdown (Profile/Discussion/Setting), Notifications, Web Forms
     expect(await screen.findByText(/Visitors \(1\) · Responses \(1\)/i)).toBeInTheDocument();
     expect(screen.getByText(/AI Systems/i)).toBeInTheDocument();
   });
+
+  it('allows Form Owner to share Editor/Viewer access, switch to Live Split Sheet, and download Excel (.xlsx)', async () => {
+    const user = userEvent.setup();
+    const ownerUser = {
+      id: 'u-sa',
+      username: 'hariom',
+      displayName: 'Hariom Sandve',
+      role: 'SUPERADMIN',
+    };
+    const otherAdmin = {
+      id: 'u-ad',
+      username: 'ops_admin',
+      displayName: 'Ops Admin',
+      role: 'ADMIN',
+    };
+
+    const formNotif = {
+      id: 'n-2',
+      title: 'Demo Form Share Test',
+      message: 'Check Excel sync and sharing.',
+      priority: 'INFO',
+      reminderAt: null,
+      isRead: false,
+      createdByUserId: 'u-sa',
+      createdAt: '2026-12-31T10:00:00.000Z',
+      form: {
+        id: 'form-2',
+        title: 'Demo Form',
+        description: 'With linked sheet',
+        createdByUserId: 'u-sa',
+        createdBy: ownerUser,
+        myAccessRole: 'OWNER',
+        canViewAnalytics: true,
+        canEditForm: true,
+        canManageAccess: true,
+        isClosed: false,
+        fields: [
+          { id: 'q1', label: 'Project Role', type: 'short_text', required: true, options: [] },
+        ],
+        sheet: { filename: 'demo-form.xlsx', rowCount: 1, visitCount: 1 },
+        myResponse: null,
+      },
+    };
+
+    const grantMock = vi.fn((_u, init) => {
+      expect(JSON.parse(init.body)).toEqual({ userId: 'u-ad', accessRole: 'EDITOR' });
+      return jsonResponse(200, {
+        collaborator: { id: 'c1', userId: 'u-ad', accessRole: 'EDITOR', user: otherAdmin },
+      });
+    });
+
+    let sheetFetchCalled = false;
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-xlsx');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const fetchMock = createRouter({
+        'GET /api/auth/me': () => jsonResponse(200, { user: ownerUser }),
+        'GET /api/notifications': () =>
+          jsonResponse(200, {
+            notifications: [formNotif],
+            settings: { remindersEnabled: true, urgentOnly: false, reminderLeadHours: 24, digestMode: 'realtime' },
+          }),
+        'GET /api/forms/form-2/access': () =>
+          jsonResponse(200, {
+            owner: ownerUser,
+            collaborators: [],
+            availableUsers: [otherAdmin],
+          }),
+        'PUT /api/forms/form-2/access': grantMock,
+        'GET /api/forms/form-2/analytics': () =>
+          jsonResponse(200, {
+            form: formNotif.form,
+            visits: [
+              { id: 'v1', user: otherAdmin, visitCount: 1, hasReplied: true, lastVisitedAt: '2026-12-31T10:05:00.000Z' },
+            ],
+            responses: [
+              { id: 'r1', user: otherAdmin, answers: { q1: 'Backend Lead' }, submittedAt: '2026-12-31T10:06:00.000Z' },
+            ],
+          }),
+        'GET /api/forms/form-2/sheet': () => {
+          sheetFetchCalled = true;
+          return new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              'Content-Disposition': 'attachment; filename="demo-form.xlsx"',
+            },
+          });
+        },
+      });
+
+      renderAt('/discussion', fetchMock);
+
+      await user.click(await screen.findByRole('button', { name: /share access/i }));
+      await user.selectOptions(screen.getByLabelText(/select user to share form access/i), 'u-ad');
+      await user.selectOptions(screen.getByLabelText(/select collaborator permission/i), 'EDITOR');
+      await user.click(screen.getByRole('button', { name: /^grant access$/i }));
+      expect(grantMock).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole('button', { name: /visitors & replies/i }));
+      await user.click(await screen.findByRole('button', { name: /live split sheet/i }));
+      expect(await screen.findByText('Backend Lead')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /download excel \(\.xlsx\)/i }));
+      await waitFor(() => {
+        expect(sheetFetchCalled).toBe(true);
+      });
+    } finally {
+      URL.createObjectURL = origCreateObjectUrl;
+      URL.revokeObjectURL = origRevokeObjectUrl;
+    }
+  });
 });

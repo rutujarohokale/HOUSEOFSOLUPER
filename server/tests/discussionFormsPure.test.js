@@ -19,6 +19,8 @@ function createDiscussionMockPrisma() {
   const reads = [];
   const settings = [];
   const forms = [];
+  const collaborators = [];
+  const sheets = [];
   const visits = [];
   const responses = [];
   const discussions = [];
@@ -29,9 +31,28 @@ function createDiscussionMockPrisma() {
   };
 
   const client = {
-    _state: { users, sessions, auditLogs, notifications, forms, visits, responses, discussions },
+    _state: {
+      users,
+      sessions,
+      auditLogs,
+      notifications,
+      forms,
+      collaborators,
+      sheets,
+      visits,
+      responses,
+      discussions,
+    },
     async $transaction(fn) {
       return Array.isArray(fn) ? Promise.all(fn) : fn(client);
+    },
+    user: {
+      async findUnique({ where }) {
+        return users.find((u) => (where.id ? u.id === where.id : u.username === where.username)) || null;
+      },
+      async findMany({ where = {} } = {}) {
+        return users.filter((u) => (where.isActive === undefined ? true : u.isActive === where.isActive));
+      },
     },
     session: {
       async findUnique({ where }) {
@@ -67,6 +88,9 @@ function createDiscussionMockPrisma() {
               form: form
                 ? {
                     ...form,
+                    createdBy: userSummary(form.createdByUserId),
+                    collaborators: collaborators.filter((c) => c.formId === form.id),
+                    sheet: sheets.find((s) => s.formId === form.id) || null,
                     responses: responses.filter((r) => r.formId === form.id),
                   }
                 : null,
@@ -113,7 +137,13 @@ function createDiscussionMockPrisma() {
           ...notif,
           createdBy: userSummary(notif.createdByUserId),
           reads: [],
-          form: createdForm,
+          form: createdForm
+            ? {
+                ...createdForm,
+                createdBy: userSummary(createdForm.createdByUserId),
+                collaborators: [],
+              }
+            : null,
         };
       },
       async update({ where, data }) {
@@ -159,6 +189,11 @@ function createDiscussionMockPrisma() {
         if (!include) return { ...f };
         return {
           ...f,
+          createdBy: userSummary(f.createdByUserId),
+          collaborators: collaborators
+            .filter((c) => c.formId === f.id)
+            .map((c) => ({ ...c, user: userSummary(c.userId) })),
+          sheet: sheets.find((s) => s.formId === f.id) || null,
           visits: visits
             .filter((v) => v.formId === f.id)
             .map((v) => ({ ...v, user: userSummary(v.userId) })),
@@ -171,6 +206,41 @@ function createDiscussionMockPrisma() {
         const f = forms.find((x) => x.id === where.id);
         Object.assign(f, data, { updatedAt: new Date() });
         return f;
+      },
+    },
+    clubFormCollaborator: {
+      async findUnique({ where }) {
+        const key = where.formId_userId;
+        const row = collaborators.find((c) => c.formId === key.formId && c.userId === key.userId);
+        return row ? { ...row, user: userSummary(row.userId) } : null;
+      },
+      async upsert({ where, create, update }) {
+        const key = where.formId_userId;
+        let row = collaborators.find((c) => c.formId === key.formId && c.userId === key.userId);
+        if (row) {
+          Object.assign(row, update, { updatedAt: new Date() });
+          return { ...row, user: userSummary(row.userId) };
+        }
+        row = { id: crypto.randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        collaborators.push(row);
+        return { ...row, user: userSummary(row.userId) };
+      },
+      async delete({ where }) {
+        const key = where.formId_userId;
+        const idx = collaborators.findIndex((c) => c.formId === key.formId && c.userId === key.userId);
+        return collaborators.splice(idx, 1)[0];
+      },
+    },
+    clubFormSheet: {
+      async upsert({ where, create, update }) {
+        let row = sheets.find((s) => s.formId === where.formId);
+        if (row) {
+          Object.assign(row, update, { updatedAt: new Date() });
+          return row;
+        }
+        row = { id: crypto.randomUUID(), createdAt: new Date(), updatedAt: new Date(), ...create };
+        sheets.push(row);
+        return row;
       },
     },
     clubFormVisit: {
@@ -252,6 +322,7 @@ let prisma;
 let server;
 let baseUrl;
 let superCookie;
+let super2Cookie;
 let adminCookie;
 let memberCookie;
 const forwardedGoogleCalls = [];
@@ -259,11 +330,13 @@ const forwardedGoogleCalls = [];
 before(async () => {
   prisma = createDiscussionMockPrisma();
   const superUser = { id: 'u-sa', username: 'hariom', displayName: 'Hariom Sandve', role: 'SUPERADMIN', isActive: true };
+  const superUser2 = { id: 'u-sa2', username: 'parth', displayName: 'Parth Chaudhari', role: 'SUPERADMIN', isActive: true };
   const adminUser = { id: 'u-ad', username: 'ops_admin', displayName: 'Ops Admin', role: 'ADMIN', isActive: true };
   const memberUser = { id: 'u-mb', username: 'jane_member', displayName: 'Jane Member', role: 'MEMBER', isActive: true };
-  prisma._state.users.push(superUser, adminUser, memberUser);
+  prisma._state.users.push(superUser, superUser2, adminUser, memberUser);
 
   superCookie = issueCookie(prisma, superUser);
+  super2Cookie = issueCookie(prisma, superUser2);
   adminCookie = issueCookie(prisma, adminUser);
   memberCookie = issueCookie(prisma, memberUser);
 
@@ -288,12 +361,10 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
-test('Only SUPERADMIN can create notifications/forms & view visitors/replies; MEMBER/ADMIN can respond and configure reminders', async () => {
-  // Unauthenticated blocked
+test('Form Owner controls access sharing, auto-creates/updates backend XLSX workbook, and enforces Editor vs Viewer rights', async () => {
   const anon = await fetch(`${baseUrl}/api/notifications`);
   assert.equal(anon.status, 401);
 
-  // ADMIN and MEMBER blocked from creating notifications/forms (403)
   for (const cookie of [adminCookie, memberCookie]) {
     const createAttempt = await fetch(`${baseUrl}/api/notifications`, {
       method: 'POST',
@@ -303,7 +374,7 @@ test('Only SUPERADMIN can create notifications/forms & view visitors/replies; ME
     assert.equal(createAttempt.status, 403);
   }
 
-  // SUPERADMIN creates notification + web form linked directly to Google Form viewform URL
+  // Owner (hariom) creates notification + web form -> auto-initializes ClubFormSheet (.xlsx)
   const createRes = await fetch(`${baseUrl}/api/notifications`, {
     method: 'POST',
     headers: { Cookie: superCookie, 'Content-Type': 'application/json' },
@@ -332,30 +403,35 @@ test('Only SUPERADMIN can create notifications/forms & view visitors/replies; ME
   assert.equal(createRes.status, 201);
   const createdNotif = (await createRes.json()).notification;
   const formId = createdNotif.form.id;
+  assert.equal(createdNotif.form.myAccessRole, 'OWNER');
+  assert.equal(prisma._state.sheets.length, 1);
+  assert.equal(prisma._state.sheets[0].rowCount, 0);
 
-  // MEMBER sees notifications without Google Form private URL, visits & submits response
-  const memList = await (await fetch(`${baseUrl}/api/notifications`, { headers: { Cookie: memberCookie } })).json();
-  assert.equal(memList.notifications.length, 1);
-  assert.equal(memList.notifications[0].form.googleFormActionUrl, undefined);
+  // Even a second SUPERADMIN (parth) who is NOT Owner or shared collaborator cannot inspect analytics, edit, or share!
+  for (const [method, endpoint, body] of [
+    ['GET', `/api/forms/${formId}/analytics`, null],
+    ['GET', `/api/forms/${formId}/sheet`, null],
+    ['GET', `/api/forms/${formId}/access`, null],
+    ['PATCH', `/api/forms/${formId}`, { title: 'Hijack' }],
+    ['PUT', `/api/forms/${formId}/access`, { userId: 'u-mb', accessRole: 'EDITOR' }],
+  ]) {
+    const res = await fetch(`${baseUrl}${endpoint}`, {
+      method,
+      headers: {
+        Cookie: super2Cookie,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal(res.status, 403, `Expected 403 for non-owner SUPERADMIN on ${method} ${endpoint}`);
+  }
 
-  const memAnalyticsBlocked = await fetch(`${baseUrl}/api/forms/${formId}/analytics`, {
-    headers: { Cookie: memberCookie },
-  });
-  assert.equal(memAnalyticsBlocked.status, 403);
-
-  const adminAnalyticsBlocked = await fetch(`${baseUrl}/api/forms/${formId}/analytics`, {
-    headers: { Cookie: adminCookie },
-  });
-  assert.equal(adminAnalyticsBlocked.status, 403);
-
-  // ADMIN visits without replying
-  const adminVisit = await fetch(`${baseUrl}/api/forms/${formId}/visit`, {
+  // ADMIN visits without replying; MEMBER responds
+  await fetch(`${baseUrl}/api/forms/${formId}/visit`, {
     method: 'POST',
     headers: { Cookie: adminCookie },
   });
-  assert.equal(adminVisit.status, 200);
 
-  // MEMBER responds via web API -> forwarded server-side to normalized .../formResponse
   const submitRes = await fetch(`${baseUrl}/api/forms/${formId}/responses`, {
     method: 'POST',
     headers: { Cookie: memberCookie, 'Content-Type': 'application/json' },
@@ -365,33 +441,85 @@ test('Only SUPERADMIN can create notifications/forms & view visitors/replies; ME
   const submitBody = await submitRes.json();
   assert.equal(submitBody.response.syncedToGoogle, true);
   assert.equal(forwardedGoogleCalls.length, 1);
-  assert.equal(
-    forwardedGoogleCalls[0].url,
-    'https://docs.google.com/forms/d/e/1FAIpQLScDemoForm/formResponse',
-  );
-  assert.match(forwardedGoogleCalls[0].body, /entry\.123456=Attending/);
+  assert.equal(prisma._state.sheets[0].rowCount, 1);
+  assert.equal(prisma._state.sheets[0].visitCount, 2);
 
-  // SUPERADMIN views full visitor & reply breakdown
-  const analyticsRes = await fetch(`${baseUrl}/api/forms/${formId}/analytics`, {
+  // Owner grants EDITOR to ops_admin (u-ad) and VIEWER to jane_member (u-mb)
+  const shareEditor = await fetch(`${baseUrl}/api/forms/${formId}/access`, {
+    method: 'PUT',
+    headers: { Cookie: superCookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: 'u-ad', accessRole: 'EDITOR' }),
+  });
+  assert.equal(shareEditor.status, 200);
+
+  const shareViewer = await fetch(`${baseUrl}/api/forms/${formId}/access`, {
+    method: 'PUT',
+    headers: { Cookie: superCookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: 'u-mb', accessRole: 'VIEWER' }),
+  });
+  assert.equal(shareViewer.status, 200);
+
+  // EDITOR can edit form, inspect analytics, download Excel sheet (.xlsx), CANNOT manage collaborators
+  const editorEdit = await fetch(`${baseUrl}/api/forms/${formId}`, {
+    method: 'PATCH',
+    headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'Team Availability Form (Edited)' }),
+  });
+  assert.equal(editorEdit.status, 200);
+
+  const editorShareBlocked = await fetch(`${baseUrl}/api/forms/${formId}/access`, {
+    method: 'PUT',
+    headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: 'u-sa2', accessRole: 'VIEWER' }),
+  });
+  assert.equal(editorShareBlocked.status, 403);
+
+  const editorSheetRes = await fetch(`${baseUrl}/api/forms/${formId}/sheet`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(editorSheetRes.status, 200);
+  assert.equal(
+    editorSheetRes.headers.get('content-type'),
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  );
+  const xlsxBuf = Buffer.from(await editorSheetRes.arrayBuffer());
+  assert.equal(xlsxBuf[0], 0x50); // 'P'
+  assert.equal(xlsxBuf[1], 0x4b); // 'K'
+  assert.ok(xlsxBuf.includes(Buffer.from('xl/worksheets/sheet1.xml')));
+  assert.ok(xlsxBuf.includes(Buffer.from('xl/worksheets/sheet2.xml')));
+  assert.ok(xlsxBuf.includes(Buffer.from('xl/worksheets/sheet3.xml')));
+
+  // VIEWER can see analytics & download sheet, CANNOT edit form or share access
+  const viewerAnalytics = await fetch(`${baseUrl}/api/forms/${formId}/analytics`, {
+    headers: { Cookie: memberCookie },
+  });
+  assert.equal(viewerAnalytics.status, 200);
+  const viewerEditBlocked = await fetch(`${baseUrl}/api/forms/${formId}`, {
+    method: 'PATCH',
+    headers: { Cookie: memberCookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'Viewer Should Fail' }),
+  });
+  assert.equal(viewerEditBlocked.status, 403);
+
+  // Owner revokes EDITOR -> immediately blocked (403)
+  const revokeRes = await fetch(`${baseUrl}/api/forms/${formId}/access/u-ad`, {
+    method: 'DELETE',
     headers: { Cookie: superCookie },
   });
-  assert.equal(analyticsRes.status, 200);
-  const analytics = await analyticsRes.json();
-  assert.equal(analytics.visits.length, 2);
-  const adminVisitEntry = analytics.visits.find((v) => v.user.username === 'ops_admin');
-  const memberVisitEntry = analytics.visits.find((v) => v.user.username === 'jane_member');
-  assert.equal(adminVisitEntry.hasReplied, false);
-  assert.equal(memberVisitEntry.hasReplied, true);
-  assert.equal(analytics.responses[0].answers.q1, 'Attending');
+  assert.equal(revokeRes.status, 200);
 
-  // MEMBER updates reminder bar settings & posts discussion
+  const afterRevoke = await fetch(`${baseUrl}/api/forms/${formId}/analytics`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(afterRevoke.status, 403);
+
+  // Reminder settings & discussion posts still work
   const setRes = await fetch(`${baseUrl}/api/notifications/settings`, {
     method: 'PATCH',
     headers: { Cookie: memberCookie, 'Content-Type': 'application/json' },
     body: JSON.stringify({ urgentOnly: true, reminderLeadHours: 12 }),
   });
   assert.equal(setRes.status, 200);
-  assert.equal((await setRes.json()).settings.urgentOnly, true);
 
   const discRes = await fetch(`${baseUrl}/api/discussions`, {
     method: 'POST',

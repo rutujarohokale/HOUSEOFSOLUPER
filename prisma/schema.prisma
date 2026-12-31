@@ -61,6 +61,8 @@ model User {
   notificationReads    UserNotificationRead[]
   notificationSetting  UserNotificationSetting?
   createdForms         ClubForm[]            @relation("FormAuthor")
+  formAccessGrants     ClubFormCollaborator[] @relation("FormCollaboratorUser")
+  grantedFormAccesses  ClubFormCollaborator[] @relation("FormAccessGrantor")
   formVisits           ClubFormVisit[]
   formResponses        ClubFormResponse[]
   discussionMessages   DiscussionMessage[]
@@ -301,6 +303,11 @@ model UserNotificationSetting {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+enum FormAccessRole {
+  EDITOR
+  VIEWER
+}
+
 model ClubForm {
   id                  String   @id @default(cuid())
   notificationId      String   @unique
@@ -314,12 +321,45 @@ model ClubForm {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  notification ClubNotification   @relation(fields: [notificationId], references: [id], onDelete: Cascade)
-  createdBy    User               @relation("FormAuthor", fields: [createdByUserId], references: [id], onDelete: Cascade)
-  visits       ClubFormVisit[]
-  responses    ClubFormResponse[]
+  notification  ClubNotification       @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  createdBy     User                   @relation("FormAuthor", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  collaborators ClubFormCollaborator[]
+  sheet         ClubFormSheet?
+  visits        ClubFormVisit[]
+  responses     ClubFormResponse[]
 
   @@index([createdByUserId])
+}
+
+model ClubFormCollaborator {
+  id              String         @id @default(cuid())
+  formId          String
+  userId          String
+  accessRole      FormAccessRole @default(VIEWER)
+  grantedByUserId String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  form      ClubForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  user      User     @relation("FormCollaboratorUser", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User     @relation("FormAccessGrantor", fields: [grantedByUserId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, userId])
+  @@index([userId])
+}
+
+model ClubFormSheet {
+  id           String   @id @default(cuid())
+  formId       String   @unique
+  filename     String   @db.VarChar(180)
+  mimeType     String   @default("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") @db.VarChar(120)
+  workbookData Bytes
+  rowCount     Int      @default(0)
+  visitCount   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  form ClubForm @relation(fields: [formId], references: [id], onDelete: Cascade)
 }
 
 model ClubFormVisit {
