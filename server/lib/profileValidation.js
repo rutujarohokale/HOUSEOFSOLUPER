@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const CONTROL_CHAR_REGEX = /\p{Cc}/u;
 const SEEDED_IMAGE_PATH_REGEX = /^\/images\/[a-zA-Z0-9._-]+$/;
+const SITE_MEDIA_URL_REGEX = /^\/api\/site\/media\/[a-zA-Z0-9_-]{4,64}(?:\?.*)?$/;
 
 export const MAX_PHOTO_BYTES = 500 * 1024;
 
@@ -77,6 +78,7 @@ export function isValidAchievementImage(rawValue) {
   const trimmed = rawValue.trim();
   if (!trimmed) return true;
   if (SEEDED_IMAGE_PATH_REGEX.test(trimmed)) return true;
+  if (SITE_MEDIA_URL_REGEX.test(trimmed)) return true;
   return isValidHttpOrHttpsUrl(trimmed);
 }
 
@@ -113,7 +115,8 @@ const optionalAchievementImageSchema = z
     message: 'Achievement image URL must be at most 500 characters.',
   })
   .refine((val) => isValidAchievementImage(val), {
-    message: 'Achievement image must be empty, an http/https URL, or an /images/... path.',
+    message:
+      'Achievement image must be empty, an uploaded media URL (/api/site/media/...), an http/https URL, or an /images/... path.',
   });
 
 const skillSchema = z
@@ -168,6 +171,10 @@ export const adminProfilePatchSchema = z
     category: cleanTextSchema('Category', 1, 64).optional(),
     status: z.enum(['Active', 'Past']).optional(),
     featured: z.boolean().optional(),
+    personalAchievements: z
+      .array(achievementSchema)
+      .max(20, 'At most 20 achievements are allowed.')
+      .optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {

@@ -561,3 +561,70 @@ test('photo upload checks magic bytes, enforces 500 KB limit only on upload rout
   });
   assert.equal(jpegRes.status, 200);
 });
+
+test('achievement photos allow uploaded /api/site/media URLs and ADMIN can manage member achievements', async () => {
+  const aliceCookie = await loginAs(baseUrl, 'alice_member', 'AliceStrong!2026');
+  const adminCookie = await loginAs(baseUrl, 'profile_admin', 'AdminStrong!2026');
+
+  // Traversal / invalid site media URLs are rejected
+  for (const badImage of ['/api/site/media/../../etc/passwd', '/api/site/media/a', 'data:image/svg+xml,<svg/>']) {
+    const res = await fetch(`${baseUrl}/api/member/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: aliceCookie },
+      body: JSON.stringify({
+        personalAchievements: [{ title: 'Award', desc: 'Details', image: badImage }],
+      }),
+    });
+    assert.equal(res.status, 400);
+  }
+
+  // Member can save uploaded /api/site/media/<id> URLs on their own achievements
+  const memberRes = await fetch(`${baseUrl}/api/member/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: aliceCookie },
+    body: JSON.stringify({
+      personalAchievements: [
+        {
+          title: 'SIH Winner',
+          desc: 'Built winning solution',
+          image: '/api/site/media/cmed1234567890abcd',
+        },
+      ],
+    }),
+  });
+  assert.equal(memberRes.status, 200);
+  const memberJson = await memberRes.json();
+  assert.equal(memberJson.profile.personalAchievements[0].image, '/api/site/media/cmed1234567890abcd');
+
+  // ADMIN can update achievements and achievement photos on any team profile
+  const adminRes = await fetch(`${baseUrl}/api/admin/profiles/6`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({
+      personalAchievements: [
+        {
+          title: 'Best Mentor Award',
+          desc: 'Mentored 40+ junior developers',
+          image: '/api/site/media/cmed_admin_upload_01',
+        },
+      ],
+    }),
+  });
+  assert.equal(adminRes.status, 200);
+  const adminJson = await adminRes.json();
+  assert.equal(adminJson.profile.personalAchievements.length, 1);
+  assert.equal(
+    adminJson.profile.personalAchievements[0].image,
+    '/api/site/media/cmed_admin_upload_01',
+  );
+
+  // Public GET /api/team/6 reflects admin-saved achievement photo
+  const publicRes = await fetch(`${baseUrl}/api/team/6`);
+  assert.equal(publicRes.status, 200);
+  const publicJson = await publicRes.json();
+  assert.equal(publicJson.profile.personalAchievements[0].title, 'Best Mentor Award');
+  assert.equal(
+    publicJson.profile.personalAchievements[0].image,
+    '/api/site/media/cmed_admin_upload_01',
+  );
+});

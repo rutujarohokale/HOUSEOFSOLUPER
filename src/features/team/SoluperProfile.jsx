@@ -3,8 +3,19 @@ import { ArrowLeft, Mail, Trophy, Cpu, Activity, User, MapPin, Briefcase, Calend
 import { AchievementsGallery } from './AchievementsGallery';
 import { isValidExternalUrl, scrollToContact } from '../../shared/utils/navigation';
 
-export const SoluperProfile = ({ soluper, theme, onBack }) => {
+export const SoluperProfile = ({
+  soluper,
+  theme,
+  onBack,
+  canEditAchievements = false,
+  isAuthenticated = false,
+  onSaveAchievements,
+  onSessionExpired,
+}) => {
   const [view, setView] = useState('overview'); // 'overview' or 'achievements'
+  const achievementCount = Array.isArray(soluper.personalAchievements)
+    ? soluper.personalAchievements.length
+    : 0;
 
   const getProfileDesign = () => {
     const role = soluper.role.toLowerCase();
@@ -295,7 +306,9 @@ export const SoluperProfile = ({ soluper, theme, onBack }) => {
                         }`}
                     >
                       <Trophy className="w-4 h-4" />
-                      {view === 'overview' ? 'Achievements' : 'Overview'}
+                      {view === 'overview'
+                        ? `Achievements${achievementCount > 0 ? ` (${achievementCount})` : ''}`
+                        : 'Overview'}
                     </button>
                   </div>
                 </div>
@@ -467,6 +480,10 @@ export const SoluperProfile = ({ soluper, theme, onBack }) => {
                   textClass={textClass}
                   subTextClass={subTextClass}
                   profDesign={profDesign}
+                  canEdit={canEditAchievements}
+                  isAuthenticated={isAuthenticated}
+                  onSaveAchievements={onSaveAchievements}
+                  onSessionExpired={onSessionExpired}
                 />
               )}
             </div>

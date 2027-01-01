@@ -7,7 +7,6 @@ import {
   Plus,
   Save,
   Trash2,
-  Trophy,
   Upload,
   UserPen,
 } from 'lucide-react';
@@ -19,6 +18,7 @@ import {
 import { useTeam } from '../../context/teamState';
 import { prepareProfilePhoto } from '../../shared/utils/imageUpload';
 import { isRenderableImageUrl } from '../../shared/utils/navigation';
+import AchievementListEditor from '../team/AchievementListEditor';
 
 function sanitizeSocialInput(raw) {
   if (typeof raw !== 'string') return '';
@@ -236,29 +236,10 @@ export default function MemberProfileEditor({
     }));
   };
 
-  const addAchievementRow = () => {
+  const handleAchievementsChange = (nextAchievements) => {
     setForm((prev) => ({
       ...prev,
-      personalAchievements: [
-        ...prev.personalAchievements,
-        { title: '', desc: '', image: '' },
-      ],
-    }));
-  };
-
-  const updateAchievementRow = (index, field, value) => {
-    setForm((prev) => ({
-      ...prev,
-      personalAchievements: prev.personalAchievements.map((item, idx) =>
-        idx === index ? { ...item, [field]: value } : item,
-      ),
-    }));
-  };
-
-  const removeAchievementRow = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      personalAchievements: prev.personalAchievements.filter((_, idx) => idx !== index),
+      personalAchievements: nextAchievements,
     }));
   };
 
@@ -561,78 +542,15 @@ export default function MemberProfileEditor({
       </div>
 
       {/* Personal Achievements Editor */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className={`text-xs uppercase tracking-wider font-bold ${mutedText}`}>
-            Personal Achievements
-          </span>
-          <button
-            type="button"
-            onClick={addAchievementRow}
-            className="px-2.5 py-1 text-[11px] font-bold uppercase border border-amber-500/40 text-amber-500 rounded-lg hover:bg-amber-500/10 inline-flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Achievement
-          </button>
-        </div>
-
-        {form.personalAchievements.length === 0 ? (
-          <p className={`text-xs ${mutedText}`}>No personal achievements added yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {form.personalAchievements.map((ach, idx) => (
-              <div key={idx} className={`p-3 border space-y-2 ${innerBoxClass}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Achievement #{idx + 1}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeAchievementRow(idx)}
-                    className="px-2 py-1 text-[11px] font-bold uppercase border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/10 inline-flex items-center gap-1"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Remove
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    required
-                    maxLength={120}
-                    aria-label={`Achievement title ${idx + 1}`}
-                    placeholder="Achievement title"
-                    value={ach.title}
-                    onChange={(e) => updateAchievementRow(idx, 'title', e.target.value)}
-                    className={`px-3 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                  />
-                  <input
-                    type="text"
-                    maxLength={500}
-                    aria-label={`Achievement image ${idx + 1}`}
-                    placeholder="Optional image URL (http/https or /images/...)"
-                    value={ach.image}
-                    onChange={(e) => updateAchievementRow(idx, 'image', e.target.value)}
-                    className={`px-3 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                  />
-                </div>
-                <textarea
-                  required
-                  rows={2}
-                  maxLength={500}
-                  aria-label={`Achievement description ${idx + 1}`}
-                  placeholder="Achievement description"
-                  value={ach.desc}
-                  onChange={(e) => updateAchievementRow(idx, 'desc', e.target.value)}
-                  className={`w-full px-3 py-1.5 text-xs border focus:outline-none ${inputClass}`}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <AchievementListEditor
+        achievements={form.personalAchievements}
+        onChange={handleAchievementsChange}
+        theme={theme}
+        onSessionExpired={onSessionExpired}
+        idPrefix="member-ach"
+        heading="Personal Achievements & Photos"
+        disabled={saving || uploadingPhoto}
+      />
 
       <div className="flex justify-end">
         <button

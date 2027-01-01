@@ -6,6 +6,8 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set([
 
 export const MAX_PHOTO_DIMENSION = 800;
 export const MAX_PHOTO_BYTES = 500 * 1024;
+export const MAX_ACHIEVEMENT_DIMENSION = 1200;
+export const MAX_ACHIEVEMENT_BYTES = 1024 * 1024;
 
 function loadImageElement(file) {
   return new Promise((resolve, reject) => {
@@ -58,11 +60,10 @@ export function computeResizedDimensions(width, height, maxDimension = MAX_PHOTO
   };
 }
 
-/**
- * Validate file type (JPEG, PNG, WebP), resize to <= 800px longest side on a canvas,
- * compress within 500 KB if needed, and return `{ blob, previewUrl, mimeType, width, height, size }`.
- */
-export async function prepareProfilePhoto(file) {
+async function prepareResizedImage(
+  file,
+  { maxDimension = MAX_PHOTO_DIMENSION, maxBytes = MAX_PHOTO_BYTES, label = 'photo' } = {},
+) {
   if (!file || !ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
     throw new Error('Please choose a JPEG, PNG, or WebP image.');
   }
@@ -70,7 +71,7 @@ export async function prepareProfilePhoto(file) {
   const img = await loadImageElement(file);
   const srcWidth = img.naturalWidth || img.width;
   const srcHeight = img.naturalHeight || img.height;
-  const { width, height } = computeResizedDimensions(srcWidth, srcHeight, MAX_PHOTO_DIMENSION);
+  const { width, height } = computeResizedDimensions(srcWidth, srcHeight, maxDimension);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -88,16 +89,17 @@ export async function prepareProfilePhoto(file) {
     preferredMime === 'image/png' ? undefined : 0.88,
   );
 
-  if (blob.size > MAX_PHOTO_BYTES) {
+  if (blob.size > maxBytes) {
     const fallbackMime = preferredMime === 'image/png' ? 'image/webp' : preferredMime;
     for (const quality of [0.8, 0.68, 0.55, 0.42]) {
       blob = await canvasToBlob(canvas, fallbackMime, quality);
-      if (blob.size <= MAX_PHOTO_BYTES) break;
+      if (blob.size <= maxBytes) break;
     }
   }
 
-  if (blob.size > MAX_PHOTO_BYTES) {
-    throw new Error('Resized photo still exceeds 500 KB. Please choose a smaller image.');
+  if (blob.size > maxBytes) {
+    const kb = Math.round(maxBytes / 1024);
+    throw new Error(`Resized ${label} still exceeds ${kb} KB. Please choose a smaller image.`);
   }
 
   const previewUrl =
@@ -111,4 +113,28 @@ export async function prepareProfilePhoto(file) {
     height,
     size: blob.size,
   };
+}
+
+/**
+ * Validate file type (JPEG, PNG, WebP), resize to <= 800px longest side on a canvas,
+ * compress within 500 KB if needed, and return `{ blob, previewUrl, mimeType, width, height, size }`.
+ */
+export async function prepareProfilePhoto(file) {
+  return prepareResizedImage(file, {
+    maxDimension: MAX_PHOTO_DIMENSION,
+    maxBytes: MAX_PHOTO_BYTES,
+    label: 'photo',
+  });
+}
+
+/**
+ * Validate file type (JPEG, PNG, WebP), resize to <= 1200px longest side on a canvas,
+ * compress within 1 MB if needed, and return `{ blob, previewUrl, mimeType, width, height, size }`.
+ */
+export async function prepareAchievementPhoto(file) {
+  return prepareResizedImage(file, {
+    maxDimension: MAX_ACHIEVEMENT_DIMENSION,
+    maxBytes: MAX_ACHIEVEMENT_BYTES,
+    label: 'achievement image',
+  });
 }

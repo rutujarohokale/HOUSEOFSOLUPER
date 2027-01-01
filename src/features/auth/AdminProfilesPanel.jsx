@@ -1,10 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link2, Save, Users } from 'lucide-react';
+import { Link2, Save, Trophy, Users } from 'lucide-react';
 import { fetchAdminProfiles, updateAdminProfile } from '../../api/team';
 import { useTeam } from '../../context/teamState';
+import AchievementListEditor from '../team/AchievementListEditor';
 
 const ROLE_GROUP_OPTIONS = ['', 'Chief Lead', 'Lead', 'Jr.'];
 const STATUS_OPTIONS = ['Active', 'Past'];
+
+function normalizeAchievements(list) {
+  return Array.isArray(list)
+    ? list.map((a) => ({
+        title: typeof a?.title === 'string' ? a.title : '',
+        desc: typeof a?.desc === 'string' ? a.desc : '',
+        image: typeof a?.image === 'string' ? a.image : '',
+      }))
+    : [];
+}
 
 export default function AdminProfilesPanel({
   users = [],
@@ -19,6 +30,9 @@ export default function AdminProfilesPanel({
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [expandedAchId, setExpandedAchId] = useState(null);
+  const [achDrafts, setAchDrafts] = useState({});
+  const [savingAchId, setSavingAchId] = useState(null);
 
   const loadProfiles = useCallback(async () => {
     try {
@@ -38,6 +52,11 @@ export default function AdminProfilesPanel({
               featured: Boolean(p.featured),
             },
           ]),
+        ),
+      );
+      setAchDrafts(
+        Object.fromEntries(
+          list.map((p) => [p.id, normalizeAchievements(p.personalAchievements)]),
         ),
       );
     } catch (err) {
@@ -94,6 +113,45 @@ export default function AdminProfilesPanel({
       if (onError) onError(err?.message || 'Unable to update team profile.');
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const handleSaveAchievements = async (profile) => {
+    const cleaned = (achDrafts[profile.id] || []).map((item) => ({
+      title: item.title.trim(),
+      desc: item.desc.trim(),
+      image: item.image.trim(),
+    }));
+    const incompleteIdx = cleaned.findIndex((item) => !item.title || !item.desc);
+    if (incompleteIdx !== -1) {
+      if (onError) {
+        onError(
+          `Please fill in both title and description for Achievement #${incompleteIdx + 1} (${profile.name}).`,
+        );
+      }
+      return;
+    }
+
+    setSavingAchId(profile.id);
+    if (onError) onError('');
+    if (onSuccess) onSuccess('');
+
+    try {
+      await updateAdminProfile(profile.id, { personalAchievements: cleaned });
+      await loadProfiles();
+      await refreshTeam();
+      setExpandedAchId(null);
+      if (onSuccess) {
+        onSuccess(`Saved achievement photos for #${profile.id} (${profile.name}).`);
+      }
+    } catch (err) {
+      if (err?.status === 401 && onSessionExpired) {
+        await onSessionExpired(err.code === 'ADMIN_IDLE_TIMEOUT' ? err.message : undefined);
+        return;
+      }
+      if (onError) onError(err?.message || 'Unable to save achievements.');
+    } finally {
+      setSavingAchId(null);
     }
   };
 
@@ -173,15 +231,31 @@ export default function AdminProfilesPanel({
                     </div>
                   </div>
 
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                    <input
-                      type="checkbox"
-                      aria-label={`Featured for ${profile.name}`}
-                      checked={Boolean(draft.featured)}
-                      onChange={(e) => updateDraft(profile.id, 'featured', e.target.checked)}
-                    />
-                    <span>Featured</span>
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedAchId((prev) => (prev === profile.id ? null : profile.id))
+                      }
+                      aria-label={`Manage achievements for ${profile.name}`}
+                      className="px-2.5 py-1 text-[11px] font-bold uppercase border border-amber-500/40 text-amber-500 rounded-lg hover:bg-amber-500/10 inline-flex items-center gap-1"
+                    >
+                      <Trophy className="w-3.5 h-3.5" />
+                      <span>
+                        Achievements ({normalizeAchievements(profile.personalAchievements).length})
+                      </span>
+                    </button>
+
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        aria-label={`Featured for ${profile.name}`}
+                        checked={Boolean(draft.featured)}
+                        onChange={(e) => updateDraft(profile.id, 'featured', e.target.checked)}
+                      />
+                      <span>Featured</span>
+                    </label>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
@@ -278,6 +352,43 @@ export default function AdminProfilesPanel({
                     </div>
                   </div>
                 </div>
+
+                {expandedAchId === profile.id && (
+                  <div className="pt-3 mt-3 border-t border-slate-700/30 space-y-3">
+                    <AchievementListEditor
+                      achievements={achDrafts[profile.id] || []}
+                      onChange={(nextList) =>
+                        setAchDrafts((prev) => ({ ...prev, [profile.id]: nextList }))
+                      }
+                      theme={theme}
+                      onSessionExpired={onSessionExpired}
+                      idPrefix={`admin-ach-${profile.id}`}
+                      heading={`Achievements & Photos · ${profile.name}`}
+                      disabled={savingAchId === profile.id}
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={savingAchId === profile.id}
+                        onClick={() => setExpandedAchId(null)}
+                        className="px-3 py-1.5 text-xs font-bold uppercase border border-slate-600/50 rounded-lg hover:bg-slate-800/40 disabled:opacity-50"
+                      >
+                        Close
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingAchId === profile.id}
+                        onClick={() => handleSaveAchievements(profile)}
+                        className="px-3.5 py-1.5 text-xs font-bold uppercase bg-amber-600 hover:bg-amber-500 text-white rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>
+                          {savingAchId === profile.id ? 'Saving...' : 'Save Achievements'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

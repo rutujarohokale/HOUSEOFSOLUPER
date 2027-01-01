@@ -17,7 +17,12 @@ import { HomePage } from './features/home/HomePage';
 import { DevBot } from './features/devbot/DevBot';
 import MentorshipChatbot from './features/mentorship/MentorshipChatbot';
 
-import { fetchTeamProfileById } from './api/team';
+import {
+  fetchMyProfile,
+  fetchTeamProfileById,
+  updateAdminProfile,
+  updateMyProfile,
+} from './api/team';
 import { PortalGuard } from './features/auth/RouteGuards';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/authState';
@@ -81,9 +86,11 @@ const WORKSPACE_PATHS = new Set(['/', '/studio', '/joining-portal', '/community'
 
 const SoluperProfileRoute = ({ theme, onBack }) => {
   const { id } = useParams();
-  const { profiles } = useTeam();
+  const { profiles, refreshTeam } = useTeam();
+  const { user, refreshSession } = useAuth();
   const cached = profiles.find((item) => String(item.id) === id) || null;
   const [liveState, setLiveState] = useState({ id: null, profile: null, notFound: false });
+  const [linkedProfileState, setLinkedProfileState] = useState({ userId: null, profileId: null });
 
   useEffect(() => {
     let active = true;
@@ -108,6 +115,27 @@ const SoluperProfileRoute = ({ theme, onBack }) => {
     };
   }, [id]);
 
+  useEffect(() => {
+    let active = true;
+    if (!user || user.role !== 'MEMBER') {
+      return undefined;
+    }
+
+    fetchMyProfile()
+      .then((data) => {
+        if (!active) return;
+        setLinkedProfileState({ userId: user.id, profileId: data?.profile?.id ?? null });
+      })
+      .catch(() => {
+        if (!active) return;
+        setLinkedProfileState({ userId: user.id, profileId: null });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   const activeLive = liveState.id === id ? liveState : null;
   if (activeLive?.notFound) {
     return <Navigate to="/team" replace />;
@@ -117,7 +145,37 @@ const SoluperProfileRoute = ({ theme, onBack }) => {
   if (!soluper) {
     return <Navigate to="/team" replace />;
   }
-  return <SoluperProfile soluper={soluper} theme={theme} onBack={onBack} />;
+
+  const isAdminEditor = user?.role === 'ADMIN' || user?.role === 'SUPERADMIN';
+  const linkedProfileId =
+    user?.role === 'MEMBER' && linkedProfileState.userId === user.id
+      ? linkedProfileState.profileId
+      : null;
+  const isOwnerMember = user?.role === 'MEMBER' && linkedProfileId === soluper.id;
+  const canEditAchievements = Boolean(isAdminEditor || isOwnerMember);
+
+  const handleSaveAchievements = async (personalAchievements) => {
+    const response = isAdminEditor
+      ? await updateAdminProfile(soluper.id, { personalAchievements })
+      : await updateMyProfile({ personalAchievements });
+
+    const updatedProfile = response?.profile || { ...soluper, personalAchievements };
+    setLiveState({ id, profile: updatedProfile, notFound: false });
+    await refreshTeam();
+    return updatedProfile;
+  };
+
+  return (
+    <SoluperProfile
+      soluper={soluper}
+      theme={theme}
+      onBack={onBack}
+      canEditAchievements={canEditAchievements}
+      isAuthenticated={Boolean(user)}
+      onSaveAchievements={handleSaveAchievements}
+      onSessionExpired={refreshSession}
+    />
+  );
 };
 
 function AppShell({ skipLoadingScreen = false }) {

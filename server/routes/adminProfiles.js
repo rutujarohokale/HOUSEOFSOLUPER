@@ -89,6 +89,9 @@ export function createAdminProfilesRouter({
         if (parsed.data.category !== undefined) updates.category = parsed.data.category;
         if (parsed.data.status !== undefined) updates.status = parsed.data.status;
         if (parsed.data.featured !== undefined) updates.featured = parsed.data.featured;
+        if (parsed.data.personalAchievements !== undefined) {
+          updates.personalAchievements = parsed.data.personalAchievements;
+        }
 
         const saved = await tx.soluperProfile.update({
           where: { id: profileId },
@@ -111,6 +114,9 @@ export function createAdminProfilesRouter({
               category: target.category,
               status: target.status,
               featured: target.featured,
+              personalAchievementsCount: Array.isArray(target.personalAchievements)
+                ? target.personalAchievements.length
+                : 0,
             },
             afterState: {
               userId: saved.userId ?? null,
@@ -119,6 +125,9 @@ export function createAdminProfilesRouter({
               category: saved.category,
               status: saved.status,
               featured: saved.featured,
+              personalAchievementsCount: Array.isArray(saved.personalAchievements)
+                ? saved.personalAchievements.length
+                : 0,
             },
             metadata: {
               profileId,

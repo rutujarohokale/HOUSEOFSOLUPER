@@ -285,4 +285,107 @@ describe('Self-Service Member Profile Editing & Public Team API', () => {
       expect(screen.getByText('Sammed Chaugule')).toBeInTheDocument();
     });
   });
+
+  it('allows ADMIN on /team/:id to add an achievement photo, save inline, and open full-size lightbox', async () => {
+    const user = userEvent.setup();
+    let storedProfile = {
+      ...SOLUPERS_DATA[0],
+      personalAchievements: [],
+    };
+
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.getContext = function mockGetContext() {
+      if (!this.isConnected) {
+        return { drawImage: vi.fn() };
+      }
+      return null;
+    };
+    HTMLCanvasElement.prototype.toBlob = function mockToBlob(cb, mime) {
+      cb(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: mime || 'image/jpeg' }));
+    };
+
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-ach-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    const OrigImage = globalThis.Image;
+    globalThis.Image = class MockImage {
+      constructor() {
+        this.naturalWidth = 2400;
+        this.naturalHeight = 1200;
+      }
+      set src(_val) {
+        setTimeout(() => this.onload?.(), 0);
+      }
+    };
+
+    try {
+      const fetchMock = createProfileFetchRouter({
+        'GET /api/auth/me': () => jsonResponse(200, { user: adminUser, redirectTo: '/admin' }),
+        'GET /api/team': () => jsonResponse(200, { profiles: [storedProfile, ...SOLUPERS_DATA.slice(1)] }),
+        'GET /api/team/9': () => jsonResponse(200, { profile: storedProfile }),
+        'POST /api/site/media': () =>
+          jsonResponse(201, {
+            media: {
+              id: 'cmed_ach_001',
+              filename: 'trophy.jpg',
+              mimeType: 'image/jpeg',
+              url: '/api/site/media/cmed_ach_001',
+            },
+          }),
+        'PATCH /api/admin/profiles/9': async (_url, init) => {
+          const body = JSON.parse(init.body);
+          storedProfile = { ...storedProfile, ...body };
+          return jsonResponse(200, { profile: storedProfile });
+        },
+      });
+
+      renderAt('/team/9', fetchMock);
+      await screen.findByText('Hariom Sandve', {}, { timeout: 4000 });
+
+      await user.click(screen.getByRole('button', { name: /achievements/i }));
+      await screen.findByText(/add first achievement photo/i);
+
+      await user.click(screen.getByRole('button', { name: /add first achievement photo/i }));
+
+      const titleInput = await screen.findByLabelText(/achievement title 1/i);
+      const descInput = screen.getByLabelText(/achievement description 1/i);
+      await user.type(titleInput, 'National Hackathon Trophy');
+      await user.type(descInput, 'Secured 1st place among 200 teams');
+
+      const uploadInput = screen.getByLabelText(/upload photo for achievement 1/i);
+      const photoFile = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'trophy.jpg', {
+        type: 'image/jpeg',
+      });
+      await user.upload(uploadInput, photoFile);
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/achievement image 1/i)).toHaveValue(
+          '/api/site/media/cmed_ach_001',
+        );
+      });
+
+      await user.click(screen.getByRole('button', { name: /save achievements/i }));
+      await screen.findByText(/achievement photos and details saved/i);
+
+      const renderedImg = await screen.findByRole('img', { name: 'National Hackathon Trophy' });
+      expect(renderedImg).toHaveAttribute('src', '/api/site/media/cmed_ach_001');
+
+      // Open lightbox modal and close it
+      await user.click(screen.getByRole('button', { name: /view full photo for national hackathon trophy/i }));
+      await screen.findByRole('dialog', { name: 'National Hackathon Trophy' });
+      await user.click(screen.getByRole('button', { name: /close photo preview/i }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: 'National Hackathon Trophy' })).not.toBeInTheDocument();
+      });
+    } finally {
+      HTMLCanvasElement.prototype.getContext = origGetContext;
+      HTMLCanvasElement.prototype.toBlob = origToBlob;
+      globalThis.Image = OrigImage;
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  }, 15000);
 });
